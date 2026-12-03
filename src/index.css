@@ -1,0 +1,29 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
+
+:root {
+  --navy: #0f1629;
+  --purple: #7456e0;
+  --purple-dark: #5f43cf;
+  --purple-light: #eeeaff;
+  --indigo-text: #4f46e5;
+  --text-dark: #0f1020;
+  --text-gray: #6b7280;
+  --border: #e5e7eb;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: var(--text-dark);
+  background: #fff;
+}
+
+button,
+input {
+  font-family: inherit;
+}
