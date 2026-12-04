@@ -1,5 +1,6 @@
-import { NavLink } from 'react-router-dom'
-import '../styles/appnav.css'
+import { NavLink } from "react-router-dom";
+import "../styles/appnav.css";
+
 
 function AppNav() {
   return (
@@ -11,10 +12,12 @@ function AppNav() {
 
       <div className="app-nav-links">
         <NavLink to="/projects">Projects</NavLink>
+         <NavLink to="/tasks">Tasks</NavLink>
         <NavLink to="/profile">Profile</NavLink>
       </div>
+      
     </nav>
-  )
+  );
 }
 
-export default AppNav
+export default AppNav;

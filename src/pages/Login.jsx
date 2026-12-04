@@ -1,6 +1,7 @@
  import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { saveUser } from '../utils/auth'
+import { TEAM, LEADERS } from '../data/projects'
 import '../styles/login.css'
 
 function Login() {
@@ -9,27 +10,52 @@ function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const navigate = useNavigate()
-
+const [loginError, setLoginError] = useState('')
   const roles = [
     { name: 'Admin', icon: '👑', description: 'Manage everything' },
     { name: 'Team Leader', icon: '👥', description: 'Lead your team' },
     { name: 'Employee', icon: '💼', description: 'Get things done' },
   ]
 
-  function handleSubmit(e) {
+function handleSubmit(e) {
   e.preventDefault()
+  setLoginError('')
+
+  const emailKey = email
+    .trim()
+    .split('@')[0]
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
+
+  const member = TEAM.find((m) => {
+    const fullName = m.name.toLowerCase().replace(/\s/g, '')
+    return m.id === emailKey || fullName === emailKey
+  })
+
+  if (selectedRole === 'Team Leader') {
+    if (!member || !LEADERS.includes(member.id)) {
+      setLoginError('Use a Team Leader email: maya, sara, priya, or hana.')
+      return
+    }
+  }
+
+  if (selectedRole === 'Employee') {
+    if (!member || LEADERS.includes(member.id)) {
+      setLoginError('Use an Employee email: daniel, omar, or leo.')
+      return
+    }
+  }
 
   const user = {
-    name: email.split('@')[0],
-    email: email,
+    name: member?.name || email.split('@')[0],
+    email: email.trim(),
     role: selectedRole,
+    memberId: member?.id || null,
   }
 
   saveUser(user)
-
   navigate('/projects')
 }
-
   return (
     <div className="login-page">
 
@@ -181,6 +207,11 @@ function Login() {
                 </button>
               </div>
             </div>
+            {loginError && (
+  <p className="login-error" role="alert">
+    {loginError}
+  </p>
+)}
 
 
             <button type="submit" className="login-button">
