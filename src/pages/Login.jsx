@@ -1,4 +1,4 @@
-import { useState } from 'react'
+ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { saveUser } from '../utils/auth'
 import '../styles/login.css'
@@ -27,7 +27,7 @@ function Login() {
 
   saveUser(user)
 
-  navigate('/profile')
+  navigate('/projects')
 }
 
   return (
