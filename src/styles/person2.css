@@ -1,0 +1,169 @@
+/*
+ * Styles for the Admin Dashboard & Employees module (Person 2).
+ *
+ * Tailwind is loaded WITHOUT its global preflight so the rest of the team's
+ * plain-CSS pages are not affected. Utilities are generated only from this
+ * module's folders, and a minimal reset is scoped to `.ws-scope`.
+ */
+@layer theme, base;
+
+@import 'tailwindcss/theme.css' layer(theme);
+/* Unlayered on purpose: must win over the team's global `* { margin: 0; padding: 0 }` reset. */
+@import 'tailwindcss/utilities.css' source(none);
+
+@source '../features';
+@source '../layouts';
+@source '../components/ui';
+
+/* WorkSphere design tokens (match the team palette: --navy #0f1629, --purple #7456e0) */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-ink-950: #0b1020;
+  --color-ink-900: #0f1629;
+  --color-ink-800: #171d31;
+  --color-ink-700: #232a42;
+
+  --color-brand-50: #f8f6ff;
+  --color-brand-100: #eeeaff;
+  --color-brand-200: #d9d0ff;
+  --color-brand-300: #b8a8ff;
+  --color-brand-400: #947cff;
+  --color-brand-500: #7456e0;
+  --color-brand-600: #6a4cdb;
+  --color-brand-700: #5f43cf;
+
+  --color-canvas: #f7f7fb;
+
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
+  --shadow-brand: 0 10px 24px -8px rgba(116, 86, 224, 0.55);
+}
+
+/* Minimal reset, scoped to this module's pages only */
+@layer base {
+  .ws-scope {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    color: var(--color-slate-900);
+    -webkit-font-smoothing: antialiased;
+  }
+  .ws-scope *,
+  .ws-scope ::before,
+  .ws-scope ::after {
+    border: 0 solid;
+  }
+  .ws-scope h1,
+  .ws-scope h2,
+  .ws-scope h3 {
+    font-size: inherit;
+    font-weight: inherit;
+  }
+  .ws-scope ol,
+  .ws-scope ul {
+    list-style: none;
+  }
+  .ws-scope a {
+    color: inherit;
+    text-decoration: inherit;
+  }
+  .ws-scope button,
+  .ws-scope input,
+  .ws-scope select {
+    font: inherit;
+    color: inherit;
+    background-color: transparent;
+    border-radius: 0;
+  }
+  .ws-scope button {
+    cursor: pointer;
+  }
+  .ws-scope svg {
+    display: block;
+    vertical-align: middle;
+  }
+  .ws-scope table {
+    border-collapse: collapse;
+    text-indent: 0;
+  }
+}
+
+/* Reusable component classes (declared as utilities so single-purpose utilities can override them) */
+@utility ws-card {
+  border-radius: var(--radius-2xl);
+  border: 1px solid color-mix(in oklab, var(--color-slate-200) 80%, transparent);
+  background-color: var(--color-white);
+  box-shadow: var(--shadow-card);
+}
+
+@utility ws-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 2);
+  border-radius: var(--radius-xl);
+  background-image: linear-gradient(to right, var(--color-brand-400), var(--color-brand-700));
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-white);
+  box-shadow: var(--shadow-brand);
+  transition: filter 150ms;
+  &:hover {
+    filter: brightness(1.08);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@utility ws-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--spacing) * 2);
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-slate-200);
+  background-color: var(--color-white);
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-slate-700);
+  transition: background-color 150ms;
+  &:hover {
+    background-color: var(--color-slate-50);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+  }
+}
+
+@utility ws-input {
+  width: 100%;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--color-slate-200);
+  background-color: var(--color-white);
+  padding: calc(var(--spacing) * 2.5) calc(var(--spacing) * 3.5);
+  font-size: var(--text-sm);
+  color: var(--color-slate-900);
+  outline: none;
+  transition:
+    border-color 150ms,
+    box-shadow 150ms;
+  &::placeholder {
+    color: var(--color-slate-400);
+  }
+  &:focus {
+    border-color: var(--color-brand-400);
+    box-shadow: 0 0 0 4px var(--color-brand-100);
+  }
+}
+
+@utility ws-label {
+  display: block;
+  margin-bottom: calc(var(--spacing) * 1.5);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-slate-800);
+}

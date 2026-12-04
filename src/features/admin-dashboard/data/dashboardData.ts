@@ -40,11 +40,11 @@ export interface Activity {
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
 
 export const RECENT_ACTIVITY: Activity[] = [
-  { id: 'act-1', actor: 'Omar Adel', type: 'task_completed', description: 'completed', target: 'Checkout flow redesign', timestamp: minutesAgo(12) },
-  { id: 'act-2', actor: 'Nour Ibrahim', type: 'comment', description: 'commented on', target: 'Orbit Mobile style guide', timestamp: minutesAgo(48) },
-  { id: 'act-3', actor: 'Mariam Carter', type: 'approval', description: 'approved', target: 'API rate-limit rollout', timestamp: minutesAgo(95) },
-  { id: 'act-4', actor: 'Ahmed Samir', type: 'project_update', description: 'moved to 72% progress', target: 'Orbit Mobile', timestamp: minutesAgo(180) },
-  { id: 'act-5', actor: 'Mostafa Gamal', type: 'task_completed', description: 'completed', target: 'Q4 keyword audit', timestamp: minutesAgo(320) },
+  { id: 'act-1', actor: 'Daniel Park', type: 'task_completed', description: 'completed', target: 'Offline mode sync', timestamp: minutesAgo(12) },
+  { id: 'act-2', actor: 'Sara Lindqvist', type: 'comment', description: 'commented on', target: 'Brand Refresh & Website', timestamp: minutesAgo(48) },
+  { id: 'act-3', actor: 'Maya Chen', type: 'approval', description: 'approved', target: 'API rate-limit rollout', timestamp: minutesAgo(95) },
+  { id: 'act-4', actor: 'Priya Nair', type: 'project_update', description: 'moved to 42% progress', target: 'Customer Analytics Dashboard', timestamp: minutesAgo(180) },
+  { id: 'act-5', actor: 'Leo Martins', type: 'task_completed', description: 'completed', target: 'Security regression suite', timestamp: minutesAgo(320) },
   { id: 'act-6', actor: 'Ali Mahmoud', type: 'employee_joined', description: 'joined the Operations team', timestamp: minutesAgo(60 * 26) },
-  { id: 'act-7', actor: 'Laila Mansour', type: 'project_update', description: 'kicked off', target: 'Atlas Analytics', timestamp: minutesAgo(60 * 30) },
+  { id: 'act-7', actor: 'Hana Sato', type: 'project_update', description: 'kicked off', target: 'Q1 Launch Campaign', timestamp: minutesAgo(60 * 30) },
 ];

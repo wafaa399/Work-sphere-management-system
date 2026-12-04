@@ -1,55 +1,29 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-@import 'tailwindcss';
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
-/* WorkSphere design tokens (derived from the Figma Make design) */
-@theme {
-  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-
-  --color-ink-950: #0b1020;
-  --color-ink-900: #0f1424;
-  --color-ink-800: #171d31;
-  --color-ink-700: #232a42;
-
-  --color-brand-50: #f3f1ff;
-  --color-brand-100: #e9e5ff;
-  --color-brand-200: #d4ccff;
-  --color-brand-300: #b4a6ff;
-  --color-brand-400: #9480ff;
-  --color-brand-500: #7b61ff;
-  --color-brand-600: #6a4cf0;
-  --color-brand-700: #5a3ad6;
-
-  --color-canvas: #f7f7fb;
-
-  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.06);
-  --shadow-brand: 0 10px 24px -8px rgba(106, 76, 240, 0.55);
+:root {
+  --navy: #0f1629;
+  --purple: #7456e0;
+  --purple-dark: #5f43cf;
+  --purple-light: #eeeaff;
+  --indigo-text: #4f46e5;
+  --text-dark: #0f1020;
+  --text-gray: #6b7280;
+  --border: #e5e7eb;
 }
 
-@layer base {
-  html,
-  body,
-  #root {
-    height: 100%;
-  }
-  body {
-    @apply bg-canvas font-sans text-slate-900 antialiased;
-  }
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-@layer components {
-  .ws-card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
-  }
-  .ws-btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-linear-to-r from-brand-500 to-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-brand transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60;
-  }
-  .ws-btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500;
-  }
-  .ws-input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition outline-none focus:border-brand-400 focus:ring-4 focus:ring-brand-100;
-  }
-  .ws-label {
-    @apply mb-1.5 block text-sm font-semibold text-slate-800;
-  }
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: var(--text-dark);
+  background: #fff;
+}
+
+button,
+input {
+  font-family: inherit;
 }

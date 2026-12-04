@@ -1,0 +1,478 @@
+/* Main Layout */
+
+.login-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #fff;
+}
+
+
+/* Left Branding Section */
+
+.login-brand {
+  background:
+    radial-gradient(circle at 80% 20%, rgba(116, 86, 224, 0.22), transparent 35%),
+    var(--navy);
+
+  color: white;
+  padding: 45px 9%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 100vh;
+}
+
+.brand-logo,
+.mobile-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.logo-icon {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #947cff, #7456e0);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: white;
+  font-size: 22px;
+  font-weight: 700;
+  box-shadow: 0 5px 20px rgba(116, 86, 224, 0.35);
+}
+
+.brand-content {
+  margin-top: -30px;
+  max-width: 500px;
+  position: relative;
+  z-index: 2;
+}
+
+.brand-label,
+.welcome-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #a99af5;
+}
+
+.brand-content h1 {
+  font-size: clamp(38px, 4vw, 55px);
+  line-height: 1.2;
+  margin: 22px 0;
+  letter-spacing: -2px;
+}
+
+.brand-content h1 span {
+  color: #a28cff;
+}
+
+.brand-content p {
+  color: #a7adbf;
+  font-size: 15px;
+  line-height: 1.9;
+  max-width: 420px;
+}
+
+
+/* Floating Cards */
+
+.floating-card {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(15px);
+  border-radius: 16px;
+  padding: 20px;
+  position: absolute;
+  z-index: 3;
+}
+
+.progress-card {
+  width: 220px;
+  right: 8%;
+  bottom: 23%;
+}
+
+.card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #c4c8d5;
+  font-size: 12px;
+}
+
+.card-icon {
+  color: #a28cff;
+  font-size: 20px;
+}
+
+.progress-card h2 {
+  font-size: 32px;
+  margin: 12px 0;
+}
+
+.progress-track {
+  height: 7px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  width: 72%;
+  height: 100%;
+  background: linear-gradient(90deg, #7456e0, #ad9aff);
+  border-radius: 20px;
+}
+
+.progress-card small {
+  display: block;
+  color: #a7adbf;
+  font-size: 10px;
+  margin-top: 10px;
+}
+
+.team-card {
+  left: 9%;
+  bottom: 10%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.team-avatars {
+  display: flex;
+  align-items: center;
+}
+
+.team-avatars span {
+  width: 29px;
+  height: 29px;
+  background: #8067dc;
+  border: 2px solid var(--navy);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+  font-weight: 700;
+  margin-left: -7px;
+}
+
+.team-avatars span:first-child {
+  margin-left: 0;
+}
+
+.team-card strong,
+.team-card small {
+  display: block;
+}
+
+.team-card strong {
+  font-size: 11px;
+}
+
+.team-card small {
+  color: #a7adbf;
+  font-size: 9px;
+  margin-top: 4px;
+}
+
+.online-dot {
+  width: 8px;
+  height: 8px;
+  background: #43d69b;
+  border-radius: 50%;
+}
+
+.brand-footer {
+  color: #727b91;
+  font-size: 11px;
+}
+
+
+/* Right Login Section */
+
+.login-form-section {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 45px 8%;
+  min-height: 100vh;
+}
+
+.login-container {
+  width: 100%;
+  max-width: 460px;
+}
+
+.mobile-logo {
+  display: none;
+  color: var(--navy);
+  margin-bottom: 40px;
+}
+
+.welcome-text {
+  margin-bottom: 32px;
+}
+
+.welcome-label {
+  color: var(--purple);
+}
+
+.welcome-text h2 {
+  font-size: 29px;
+  margin: 12px 0;
+  color: var(--text-dark);
+  letter-spacing: -1px;
+}
+
+.welcome-text p {
+  color: var(--text-gray);
+  font-size: 13px;
+}
+
+
+/* Role Selection */
+
+.role-section {
+  margin-bottom: 27px;
+}
+
+.role-section > label,
+.input-group > label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: #25263a;
+}
+
+.role-options {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.role-card {
+  position: relative;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 15px 5px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  transition: 0.2s;
+  color: var(--text-dark);
+}
+
+.role-card:hover {
+  border-color: var(--purple);
+  transform: translateY(-2px);
+}
+
+.role-card.selected {
+  border: 1.5px solid var(--purple);
+  background: #f8f6ff;
+}
+
+.role-icon {
+  font-size: 23px;
+}
+
+.role-card strong {
+  font-size: 11px;
+}
+
+.role-card small {
+  font-size: 9px;
+  color: var(--text-gray);
+}
+
+.selected-check {
+  position: absolute;
+  top: 6px;
+  right: 7px;
+  background: var(--purple);
+  color: white;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 10px;
+}
+
+
+/* Form */
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.input-group input {
+  width: 100%;
+  height: 49px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 0 15px;
+  outline: none;
+  font-size: 12px;
+  color: var(--text-dark);
+  background: white;
+  transition: 0.2s;
+}
+
+.input-group input::placeholder {
+  color: #a1a1aa;
+}
+
+.input-group input:focus {
+  border-color: var(--purple);
+  box-shadow: 0 0 0 3px rgba(116, 86, 224, 0.1);
+}
+
+.password-wrapper {
+  position: relative;
+}
+
+.password-wrapper input {
+  padding-right: 65px;
+}
+
+.show-password {
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: var(--purple);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-button {
+  height: 50px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #8064eb, #6848d4);
+  color: white;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 7px 18px rgba(116, 86, 224, 0.2);
+  transition: 0.2s;
+}
+
+.login-button:hover {
+  background: var(--purple-dark);
+  transform: translateY(-2px);
+}
+
+.login-button span {
+  font-size: 19px;
+}
+
+
+/* Demo Note */
+
+.demo-note {
+  margin-top: 25px;
+  padding: 13px;
+  background: #f8f6ff;
+  border: 1px solid #eeeaff;
+  border-radius: 9px;
+  color: #7460b5;
+  font-size: 10px;
+  text-align: center;
+}
+
+.demo-note span {
+  margin-right: 5px;
+}
+
+
+/* Responsive Design */
+
+@media (max-width: 1000px) {
+  .login-page {
+    grid-template-columns: 0.85fr 1.15fr;
+  }
+
+  .login-brand {
+    padding: 35px 7%;
+  }
+
+  .progress-card {
+    right: 5%;
+  }
+
+  .team-card {
+    left: 5%;
+  }
+
+  .role-options {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 750px) {
+  .login-page {
+    display: block;
+  }
+
+  .login-brand {
+    display: none;
+  }
+
+  .login-form-section {
+    min-height: 100vh;
+    padding: 35px 22px;
+  }
+
+  .login-container {
+    max-width: 460px;
+  }
+
+  .mobile-logo {
+    display: flex;
+    margin-bottom: 45px;
+  }
+}
+
+@media (max-width: 400px) {
+  .role-options {
+    grid-template-columns: 1fr;
+  }
+
+  .role-card {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 12px;
+  }
+
+  .role-card small {
+    margin-left: auto;
+  }
+
+  .welcome-text h2 {
+    font-size: 25px;
+  }
+}
