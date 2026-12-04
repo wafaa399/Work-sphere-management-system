@@ -1,6 +1,7 @@
-import { useState } from 'react'
+ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser, saveUser, clearUser } from '../utils/auth'
+import AppNav from '../components/AppNav.jsx'
 import '../styles/profile.css'
 
 function Profile() {
@@ -59,6 +60,8 @@ function Profile() {
     .toUpperCase()
 
   return (
+    <>
+    <AppNav />
     <div className="profile-page">
 
       <header className="profile-header">
@@ -190,6 +193,7 @@ function Profile() {
       </p>
 
     </div>
+    </>
   )
 }
 
