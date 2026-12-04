@@ -1,8 +1,8 @@
 # WorkSphere – Team & Project Management System
 
-**WorkSphere** is a team and project management system designed to help teams organize their work, assign responsibilities, track task progress, and improve collaboration between team members.
+WorkSphere is a team and project management system developed as a Graduation Project as part of the Digital Egypt Pioneers Initiative (DEPI).
 
-The platform provides a structured workspace where each user has a role with specific responsibilities, making task management and project follow-up easier and more organized.
+The platform is designed to help teams organize projects, assign responsibilities, track task progress, and improve collaboration between team members through a structured, role-based workspace.
 
 ## 🎯 Project Overview
 
@@ -100,7 +100,11 @@ If changes are required, the Team Leader can send feedback and return the task t
 
 ## 🎓 Project Purpose
 
-WorkSphere is developed as a team project to apply software development concepts and build a practical solution for project organization, task management, and team collaboration.
+WorkSphere is developed as a Graduation Project within the Digital Egypt Pioneers Initiative (DEPI), under the React Development track.
+
+The project demonstrates the practical application of frontend development skills, teamwork, and software engineering concepts to build a solution for real-world team and project management needs.
+
+
 
 ---
 
