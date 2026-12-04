@@ -1,6 +1,7 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
+ import { Routes, Route, Navigate } from 'react-router-dom'
 import Login from './pages/Login.jsx'
 import Profile from './pages/Profile.jsx'
+import Projects from './pages/Projects.jsx'
 import { getUser } from './utils/auth'
 
 function App() {
@@ -10,13 +11,15 @@ function App() {
         path="/"
         element={
           <Navigate
-            to={getUser() ? '/profile' : '/login'}
+            to={getUser() ? '/projects' : '/login'}
             replace
           />
         }
       />
 
       <Route path="/login" element={<Login />} />
+
+      <Route path="/projects" element={<Projects />} />
 
       <Route path="/profile" element={<Profile />} />
     </Routes>
