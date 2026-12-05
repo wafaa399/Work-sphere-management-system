@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../utils/auth'
 import AppNav from '../components/AppNav.jsx'
@@ -75,18 +75,21 @@ function Projects() {
   }, [projects])
 
   const role = user?.role || 'Employee'
-  const canManage = role === 'Admin' || role === 'Team Leader'
+  // Only the Admin can create / edit projects. Team Leaders and Employees are view-only.
+  const canManage = role === 'Admin'
+  const seesAllProjects = role === 'Admin' || role === 'Team Leader'
 
+  // Admins and Team Leaders see every project (Team Leaders read-only).
   // Employees only see projects they are a member of.
   // If the signed-in name doesn't match anyone on the Nova Labs team
   // (e.g. a test login), fall back to showing everything read-only.
   const { visibleProjects, demoFallback } = useMemo(() => {
-    if (canManage) return { visibleProjects: projects, demoFallback: false }
+    if (seesAllProjects) return { visibleProjects: projects, demoFallback: false }
     const key = (user?.name || '').toLowerCase()
     const me = TEAM.find((m) => key.includes(m.id) || m.name.toLowerCase() === key)
     if (!me) return { visibleProjects: projects, demoFallback: true }
     return { visibleProjects: projects.filter((p) => p.members.includes(me.id)), demoFallback: false }
-  }, [projects, canManage, user])
+  }, [projects, seesAllProjects, user])
 
   const counts = useMemo(() => {
     const c = { All: visibleProjects.length }
@@ -148,7 +151,9 @@ function Projects() {
           <div className="readonly-note">
             {demoFallback
               ? 'Read-only view. Showing all projects because your account is not on a project team yet.'
-              : 'Read-only view of the projects assigned to you.'}
+              : role === 'Team Leader'
+                ? 'Read-only view of all projects. Only Admins can create or edit projects.'
+                : 'Read-only view of the projects assigned to you.'}
           </div>
         )}
 
@@ -447,7 +452,7 @@ function DetailDrawer({ project, canManage, onClose, onUpdate }) {
             </div>
           </div>
         ) : (
-          <p className="readonly-hint">Only Admins and Team Leaders can edit project details.</p>
+          <p className="readonly-hint">Only Admins can edit project details.</p>
         )}
       </aside>
     </div>
