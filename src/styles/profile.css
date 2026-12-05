@@ -1,8 +1,179 @@
-.profile-page {
+.profile-layout {
   min-height: 100vh;
+  display: flex;
   background: #f7f7fb;
-  padding: 45px 7%;
   color: var(--text-dark);
+}
+
+/* Sidebar */
+
+.profile-sidebar {
+  width: 280px;
+  min-width: 280px;
+  min-height: 100vh;
+  background: #0f1629;
+  color: white;
+  padding: 28px 22px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 35px;
+}
+
+.brand-logo {
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #947cff, #6344df);
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.sidebar-brand h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.company-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 12px;
+  border: 1px solid #30394e;
+  border-radius: 14px;
+  margin-bottom: 35px;
+}
+
+.company-logo {
+  width: 43px;
+  height: 43px;
+  border-radius: 11px;
+  background: #7456e0;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.company-card h3 {
+  font-size: 14px;
+  margin-bottom: 5px;
+}
+
+.company-card p {
+  color: #aab1c2;
+  font-size: 11px;
+}
+
+.company-dots {
+  margin-left: auto;
+  color: #aab1c2;
+}
+
+.sidebar-label {
+  color: #8992a7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin: 0 10px 15px;
+}
+
+.sidebar-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 14px;
+  border-radius: 12px;
+  color: #e1e5ef;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+.sidebar-link:hover {
+  background: #202b43;
+}
+
+.sidebar-link.active {
+  background: linear-gradient(100deg, #7958ed, #6543db);
+  color: white;
+  box-shadow: 0 5px 15px rgba(100, 67, 219, 0.2);
+}
+
+.sidebar-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.notification-badge {
+  margin-left: auto;
+  background: #f05b88;
+  color: white;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+}
+
+.sidebar-help {
+  margin-top: 35px;
+  padding: 20px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 100% 0%, #5140a5, transparent 45%),
+    linear-gradient(135deg, #30256c, #5140a5);
+  flex-shrink: 0;
+}
+
+.help-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #7958ed;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  margin-bottom: 15px;
+}
+
+.sidebar-help h3 {
+  font-size: 15px;
+  margin-bottom: 8px;
+}
+
+.sidebar-help p {
+  color: #d0c9f5;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+/* Main Content */
+
+.profile-content {
+  flex: 1;
+  min-width: 0;
+  padding: 45px 6%;
 }
 
 .profile-header {
@@ -10,6 +181,7 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 35px;
+  gap: 15px;
 }
 
 .profile-header h1 {
@@ -36,12 +208,14 @@
   background: #fff1f1;
 }
 
+/* Profile Card */
+
 .profile-card {
   background: white;
   border: 1px solid var(--border);
   border-radius: 16px;
   overflow: hidden;
-  max-width: 1000px;
+  max-width: 1050px;
   margin: auto;
 }
 
@@ -161,6 +335,8 @@
   color: #159c67 !important;
 }
 
+/* Edit Form */
+
 .edit-form {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -215,18 +391,80 @@
   font-size: 11px;
 }
 
-@media (max-width: 600px) {
-  .profile-page {
+/* Responsive */
+
+@media (max-width: 900px) {
+  .profile-sidebar {
+    width: 230px;
+    min-width: 230px;
+    padding: 25px 15px;
+  }
+
+  .profile-content {
+    padding: 35px 25px;
+  }
+}
+
+@media (max-width: 650px) {
+  .profile-layout {
+    flex-direction: column;
+  }
+
+  .profile-sidebar {
+    width: 100%;
+    min-width: 0;
+    min-height: auto;
+    padding: 15px;
+  }
+
+  .sidebar-brand {
+    margin-bottom: 15px;
+  }
+
+  .company-card,
+  .sidebar-label,
+  .sidebar-help {
+    display: none;
+  }
+
+  .sidebar-menu {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+  }
+
+  .sidebar-link {
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    min-width: 75px;
+    padding: 10px 7px;
+    font-size: 10px;
+  }
+
+  .sidebar-icon {
+    font-size: 19px;
+  }
+
+  .notification-badge {
+    display: none;
+  }
+
+  .profile-content {
     padding: 25px 16px;
   }
 
   .profile-header {
     align-items: flex-start;
-    gap: 15px;
   }
 
   .profile-header h1 {
     font-size: 23px;
+  }
+
+  .signout-button {
+    padding: 10px 12px;
+    font-size: 11px;
   }
 
   .profile-main {
