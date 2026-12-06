@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom'
-import NotificationItem from '../notifications/NotificationItem'
+import NotificationItem from '../Notifications/NotificationItem'
 import { markAsRead } from '../../data/notifications'
 
 function RecentNotifications({ notifications }) {

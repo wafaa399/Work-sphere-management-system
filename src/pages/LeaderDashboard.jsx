@@ -1,8 +1,8 @@
 import { Link, Navigate } from 'react-router-dom'
 import { Clock, Folder, Plus, TrendingUp, Users } from 'lucide-react'
-import MyProjects from '../components/leader/MyProjects.jsx'
-import PendingReviews from '../components/leader/PendingReviews.jsx'
-import DepartmentMembers from '../components/leader/DepartmentMembers.jsx'
+import MyProjects from '../components/Leader/MyProjects.jsx'
+import PendingReviews from '../components/Leader/PendingReviews.jsx'
+import DepartmentMembers from '../components/Leader/DepartmentMembers.jsx'
 import { getUser } from '../utils/auth'
 import useLiveData from '../hooks/useLiveData'
 import {
