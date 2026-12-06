@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { saveUser } from '../utils/auth'
+import { homeRouteFor } from '../utils/currentMember'
+import { TEAM } from '../data/projects'
 import '../styles/login.css'
 
 function Login() {
@@ -47,14 +49,24 @@ description: 'Get things done',
 
 function handleSubmit(e) {
 e.preventDefault()
+const name = email.split('@')[0]
+
+// If the name/id matches a team member, link the account to that member
+const member = TEAM.find(
+  (m) =>
+    m.name.toLowerCase() === name.toLowerCase() ||
+    m.id === name.toLowerCase(),
+)
+
 const user = {
-  name: email.split('@')[0],
+  name: member ? member.name : name,
   email: email,
   role: selectedRole,
+  memberId: member ? member.id : null,
 }
 
 saveUser(user)
-navigate('/profile')
+navigate(homeRouteFor(selectedRole))
 }
 
 return (

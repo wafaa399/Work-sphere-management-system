@@ -1,7 +1,6 @@
  import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../utils/auth'
-import AppNav from '../components/AppNav.jsx'
 import { INITIAL_PROJECTS, LEADERS, STATUSES, TEAM } from '../data/projects'
 import '../styles/projects.css'
 
@@ -128,7 +127,7 @@ function Projects() {
 
   return (
     <>
-      <AppNav />
+     
 
       <div className="projects-page">
         <header className="projects-header">

@@ -1,0 +1,35 @@
+import { useNavigate } from 'react-router-dom'
+import NotificationItem from '../notifications/NotificationItem'
+import { markAsRead } from '../../data/notifications'
+
+function RecentNotifications({ notifications }) {
+  const navigate = useNavigate()
+
+  function handleOpen(notification) {
+    markAsRead(notification.id)
+    navigate(notification.link || '/notifications')
+  }
+
+  return (
+    <section className="ed-card">
+      <div className="ed-card-head">
+        <div>
+          <p className="ed-eyebrow">STAY UPDATED</p>
+          <h2>Recent notifications</h2>
+        </div>
+      </div>
+
+      {notifications.length === 0 ? (
+        <p className="ed-empty">You’re all caught up.</p>
+      ) : (
+        <div className="ed-notifications">
+          {notifications.map((n) => (
+            <NotificationItem key={n.id} notification={n} onOpen={handleOpen} />
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}
+
+export default RecentNotifications

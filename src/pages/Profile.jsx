@@ -120,9 +120,9 @@ function Profile() {
     .toUpperCase();
 
   return (
-    <div className="profile-layout">
+    <div>
       {/* Sidebar */}
-      <aside className="profile-sidebar">
+      {/* <aside className="profile-sidebar">
         <div className="sidebar-brand">
           <div className="brand-logo">W</div>
           <h2>WorkSphere</h2>
@@ -167,7 +167,7 @@ function Profile() {
           <h3>Need a hand?</h3>
           <p>Visit our quick start guide to learn more about WorkSphere.</p>
         </div>
-      </aside>
+      </aside> */}
 
       {/* Main Content */}
       <main className="profile-content">

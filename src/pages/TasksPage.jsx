@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import AppNav from "../components/AppNav.jsx";
 import TasksBoard, { CreateTaskModal } from "../components/TasksBoard.jsx";
 import { getUser } from "../utils/auth";
+import { addNotification } from "../data/notifications.js";
+import { TEAM } from "../data/projects.js";
 import {
   canMove,
   findMember,
@@ -21,7 +22,9 @@ function TasksPage() {
 
   const [tasks, setTasks] = useState(loadTasks);
 
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(
+    () => new URLSearchParams(window.location.search).get("new") === "1",
+  );
   const [requestingChanges, setRequestingChanges] = useState(null);
   const [changeReason, setChangeReason] = useState("");
   const [message, setMessage] = useState("");
@@ -83,6 +86,9 @@ function TasksPage() {
       previous.map((item) => {
         if (item.id !== id) return item;
         const updated = { ...item, status };
+        if (status === "done") {
+          updated.completedAt = new Date().toISOString();
+        }
         if (user.role === "Employee" && status === "in_review") {
           updated.reviewHistory = (item.reviewHistory || []).map((entry) =>
             entry.type === "changes_requested" && !entry.resolved
@@ -94,12 +100,34 @@ function TasksPage() {
       }),
     );
 
+    // Notifications (kept outside setTasks so they fire once)
+    const taskProject = projects.find((p) => p.id === task.projectId);
+    const actorName = currentMember?.name || user.name || "An employee";
+
     if (status === "in_progress" && user.role === "Employee") {
       setMessage("Task started successfully.");
+      addNotification({
+        recipientId: taskProject?.leader,
+        type: "assignment",
+        title: "Task started",
+        message: `${actorName} started "${task.title}".`,
+      });
     } else if (status === "in_review") {
       setMessage("Task submitted to the Team Leader for review.");
+      addNotification({
+        recipientId: taskProject?.leader,
+        type: "review",
+        title: "Task submitted for review",
+        message: `${actorName} submitted "${task.title}" for review.`,
+      });
     } else if (status === "done") {
       setMessage("Task approved and completed.");
+      addNotification({
+        recipientId: task.assigneeId,
+        type: "approved",
+        title: "Task approved",
+        message: `Your task "${task.title}" was approved.`,
+      });
     }
   }
 
@@ -121,11 +149,32 @@ function TasksPage() {
         reviewHistory: [],
       },
     ]);
+    addNotification({
+      recipientId: data.assigneeId,
+      type: "assignment",
+      title: "New task assigned",
+      message: `${currentMember?.name || user.name || "Your leader"} assigned you "${data.title}".`,
+    });
     setCreating(false);
     setMessage("Task assigned successfully.");
   }
 
   function addComment(id, text) {
+    // "@Daniel ..." in a comment notifies Daniel
+    const commentedTask = tasks.find((item) => item.id === id);
+    TEAM.forEach((member) => {
+      const firstName = member.name.split(" ")[0];
+      const mentioned = new RegExp(`@${firstName}\\b`, "i").test(text);
+      if (mentioned && commentedTask && member.id !== currentMember?.id) {
+        addNotification({
+          recipientId: member.id,
+          type: "mention",
+          title: "You were mentioned",
+          message: `${currentMember?.name || user.name || "Someone"} mentioned you on "${commentedTask.title}".`,
+        });
+      }
+    });
+
     setTasks((previous) =>
       previous.map((task) =>
         task.id === id
@@ -171,6 +220,13 @@ function TasksPage() {
       ),
     );
 
+    addNotification({
+      recipientId: requestingChanges.assigneeId,
+      type: "changes",
+      title: "Changes requested",
+      message: `${currentMember?.name || user.name || "Your leader"} asked for changes on "${requestingChanges.title}".`,
+    });
+
     setRequestingChanges(null);
     setChangeReason("");
     setMessage("Feedback sent. The task is back with the employee.");
@@ -206,7 +262,6 @@ function TasksPage() {
 
   return (
     <>
-      <AppNav />
       <main className="tasks-page">
         <header className="tasks-header">
           <div>
