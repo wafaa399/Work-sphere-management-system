@@ -10,6 +10,8 @@ const WATCHED_KEYS = [
   'worksphereTodos',
   'worksphereNotificationSettings',
   'worksphereUser',
+  'worksphere.employees.v1',
+  'worksphereActivities',
 ]
 
 /**

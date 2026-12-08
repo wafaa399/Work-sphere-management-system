@@ -1,9 +1,11 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { UserPlus } from 'lucide-react';
+import { Save, UserPlus } from 'lucide-react';
 import Modal from '../../../components/ui/Modal';
+import { COMPANY_DEPARTMENTS, COMPANY_EMAIL_DOMAIN } from '../../../config/departments';
 import { useEmployees } from '../context/EmployeesContext';
-import { DEPARTMENTS, EMPLOYEE_STATUSES, ROLES, type Employee } from '../types';
+import { EMPLOYEE_STATUSES, ROLES, type Employee } from '../types';
 import {
+  employeeToFormValues,
   emptyEmployeeForm,
   toEmployeeInput,
   validateEmployee,
@@ -13,20 +15,24 @@ import {
 
 interface AddEmployeeModalProps {
   open: boolean;
+  /** When provided, the modal edits this employee instead of creating a new one. */
+  employee?: Employee | null;
   onClose: () => void;
-  onAdded: (employee: Employee) => void;
+  onSaved: (employee: Employee, mode: 'add' | 'edit') => void;
 }
 
 function Field({
   id,
   label,
   required,
+  hint,
   error,
   children,
 }: {
   id: string;
   label: string;
   required?: boolean;
+  hint?: string;
   error?: string;
   children: ReactNode;
 }) {
@@ -36,50 +42,55 @@ function Field({
         {label} {required && <span className="text-rose-500">*</span>}
       </label>
       {children}
-      {error && (
+      {error ? (
         <p id={`${id}-error`} role="alert" className="mt-1.5 text-xs font-medium text-rose-600">
           {error}
         </p>
+      ) : (
+        hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>
       )}
     </div>
   );
 }
 
-export default function AddEmployeeModal({ open, onClose, onAdded }: AddEmployeeModalProps) {
-  const { addEmployee, isEmailTaken } = useEmployees();
+export default function AddEmployeeModal({ open, employee = null, onClose, onSaved }: AddEmployeeModalProps) {
+  const { addEmployee, updateEmployee, isEmailTaken } = useEmployees();
+  const isEditing = Boolean(employee);
+
   const [values, setValues] = useState<EmployeeFormValues>(emptyEmployeeForm);
   const [errors, setErrors] = useState<EmployeeFormErrors>({});
   const [submitted, setSubmitted] = useState(false);
 
-  // Reset the form every time the modal opens.
+  // Reset/populate the form every time the modal opens or target employee changes.
   useEffect(() => {
     if (open) {
-      setValues(emptyEmployeeForm());
+      setValues(employee ? employeeToFormValues(employee) : emptyEmployeeForm());
       setErrors({});
       setSubmitted(false);
     }
-  }, [open]);
+  }, [open, employee]);
 
   const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const next = { ...values, [e.target.name]: e.target.value };
     setValues(next);
-    // After the first submit attempt, re-validate live so messages clear as the user fixes them.
-    if (submitted) setErrors(validateEmployee(next, isEmailTaken));
+    if (submitted) setErrors(validateEmployee(next, isEmailTaken, employee?.id));
   };
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setSubmitted(true);
-    const found = validateEmployee(values, isEmailTaken);
+    const found = validateEmployee(values, isEmailTaken, employee?.id);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
 
-    const result = addEmployee(toEmployeeInput(values));
+    const input = toEmployeeInput(values);
+    const result = employee ? updateEmployee(employee.id, input) : addEmployee(input);
     if (!result.ok) {
       setErrors({ email: result.error });
       return;
     }
-    onAdded(result.employee);
+
+    onSaved(result.employee, isEditing ? 'edit' : 'add');
     onClose();
   };
 
@@ -97,28 +108,51 @@ export default function AddEmployeeModal({ open, onClose, onAdded }: AddEmployee
     <Modal
       open={open}
       onClose={onClose}
-      title="Add new employee"
-      description="Invite a new teammate to Nova Labs. Fields marked * are required."
+      title={isEditing ? 'Edit employee' : 'Add new employee'}
+      description={
+        isEditing
+          ? 'Update teammate details. Changes sync immediately across WorkSphere.'
+          : 'Add a new teammate to Nova Labs. Fields marked * are required.'
+      }
       footer={
         <>
           <button type="button" onClick={onClose} className="ws-btn-ghost">
             Cancel
           </button>
-          <button type="submit" form="add-employee-form" className="ws-btn-primary">
-            <UserPlus className="size-4" /> Add employee
+          <button type="submit" form="employee-form" className="ws-btn-primary">
+            {isEditing ? (
+              <>
+                <Save className="size-4" /> Save changes
+              </>
+            ) : (
+              <>
+                <UserPlus className="size-4" /> Add employee
+              </>
+            )}
           </button>
         </>
       }
     >
-      <form id="add-employee-form" noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <form id="employee-form" noValidate onSubmit={handleSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Field id="emp-name" label="Full name" required error={errors.name}>
-            <input {...inputProps('name')} placeholder="e.g. Mariam Carter" autoComplete="name" />
+            <input {...inputProps('name')} placeholder="e.g. Ahmed Hassan" autoComplete="name" />
           </Field>
         </div>
         <div className="sm:col-span-2">
-          <Field id="emp-email" label="Work email" required error={errors.email}>
-            <input {...inputProps('email')} type="email" placeholder="name@novalabs.co" autoComplete="email" />
+          <Field
+            id="emp-email"
+            label="Company email"
+            required
+            hint={`Must use the exact company domain ${COMPANY_EMAIL_DOMAIN} (e.g. ahmed${COMPANY_EMAIL_DOMAIN})`}
+            error={errors.email}
+          >
+            <input
+              {...inputProps('email')}
+              type="email"
+              placeholder={`ahmed${COMPANY_EMAIL_DOMAIN}`}
+              autoComplete="email"
+            />
           </Field>
         </div>
         <Field id="emp-jobTitle" label="Job title" required error={errors.jobTitle}>
@@ -127,7 +161,7 @@ export default function AddEmployeeModal({ open, onClose, onAdded }: AddEmployee
         <Field id="emp-department" label="Department" required error={errors.department}>
           <select {...inputProps('department')}>
             <option value="">Select department</option>
-            {DEPARTMENTS.map((d) => (
+            {COMPANY_DEPARTMENTS.map((d) => (
               <option key={d} value={d}>
                 {d}
               </option>
@@ -155,7 +189,7 @@ export default function AddEmployeeModal({ open, onClose, onAdded }: AddEmployee
         <Field id="emp-phone" label="Phone" error={errors.phone}>
           <input {...inputProps('phone')} type="tel" placeholder="+20 100 000 0000" autoComplete="tel" />
         </Field>
-        <Field id="emp-joinedAt" label="Start date" required error={errors.joinedAt}>
+        <Field id="emp-joinedAt" label="Joining date" required error={errors.joinedAt}>
           <input {...inputProps('joinedAt')} type="date" />
         </Field>
       </form>

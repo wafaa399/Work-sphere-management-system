@@ -1,4 +1,5 @@
-import { DEPARTMENTS, EMPLOYEE_STATUSES, ROLES, type NewEmployeeInput } from '../types';
+import { COMPANY_EMAIL_DOMAIN, isValidDepartment } from '../../../config/departments';
+import { EMPLOYEE_STATUSES, ROLES, type Employee, type NewEmployeeInput } from '../types';
 
 export interface EmployeeFormValues {
   name: string;
@@ -29,13 +30,51 @@ export const emptyEmployeeForm = (): EmployeeFormValues => ({
   joinedAt: todayISO(),
 });
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const employeeToFormValues = (employee: Employee): EmployeeFormValues => ({
+  name: employee.name,
+  email: employee.email,
+  jobTitle: employee.jobTitle,
+  department: employee.department,
+  role: employee.role,
+  status: employee.status,
+  phone: employee.phone ?? '',
+  joinedAt: employee.joinedAt,
+});
+
+/** Valid local part before @ (letters, digits, ., _, %, +, -; no leading/trailing/consecutive dots). */
+const LOCAL_PART_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9._%+-]*[a-zA-Z0-9])?$/;
 const PHONE_RE = /^\+?[\d\s()-]{7,20}$/;
+
+/**
+ * Validates that an email uses the exact company domain `@novalab` (and NOT `@novalab.com`, Gmail, etc.).
+ */
+export function validateCompanyEmail(rawEmail: string): string | null {
+  const email = rawEmail.trim();
+  if (!email) return 'Email address is required.';
+  if (/\s/.test(email)) return `Enter a valid company email (e.g. ahmed${COMPANY_EMAIL_DOMAIN}).`;
+
+  const parts = email.split('@');
+  if (parts.length !== 2) {
+    return `Enter a valid company email (e.g. ahmed${COMPANY_EMAIL_DOMAIN}).`;
+  }
+
+  const [localPart, domainPart] = parts;
+  if (!localPart || localPart.includes('..') || !LOCAL_PART_RE.test(localPart)) {
+    return `Enter a valid company email (e.g. ahmed${COMPANY_EMAIL_DOMAIN}).`;
+  }
+
+  if (`@${domainPart.toLowerCase()}` !== COMPANY_EMAIL_DOMAIN) {
+    return `Email must use the exact company domain ${COMPANY_EMAIL_DOMAIN} (e.g. ahmed${COMPANY_EMAIL_DOMAIN}).`;
+  }
+
+  return null;
+}
 
 /** Pure validation — returns a map of field → error message (empty when valid). */
 export function validateEmployee(
   values: EmployeeFormValues,
-  isEmailTaken: (email: string) => boolean,
+  isEmailTaken: (email: string, excludeId?: string) => boolean,
+  excludeId?: string,
 ): EmployeeFormErrors {
   const errors: EmployeeFormErrors = {};
   const name = values.name.trim();
@@ -43,19 +82,19 @@ export function validateEmployee(
 
   if (!name) errors.name = 'Full name is required.';
   else if (name.length < 3) errors.name = 'Name must be at least 3 characters.';
-  else if (!/^[\p{L}\s'.-]+$/u.test(name)) errors.name = 'Name can only contain letters, spaces and . \' -';
+  else if (!/^[\p{L}\s'.-]+$/u.test(name)) errors.name = "Name can only contain letters, spaces and . ' -";
 
-  if (!email) errors.email = 'Email address is required.';
-  else if (!EMAIL_RE.test(email)) errors.email = 'Enter a valid email address (e.g. name@novalabs.co).';
-  else if (isEmailTaken(email)) errors.email = 'An employee with this email already exists.';
+  const emailError = validateCompanyEmail(email);
+  if (emailError) errors.email = emailError;
+  else if (isEmailTaken(email, excludeId)) errors.email = 'An employee with this email already exists.';
 
   if (!values.jobTitle.trim()) errors.jobTitle = 'Job title is required.';
-  if (!DEPARTMENTS.includes(values.department as never)) errors.department = 'Please select a department.';
+  if (!isValidDepartment(values.department)) errors.department = 'Please select a valid department.';
   if (!ROLES.includes(values.role as never)) errors.role = 'Please select a role.';
   if (!EMPLOYEE_STATUSES.includes(values.status as never)) errors.status = 'Please select a status.';
   if (values.phone.trim() && !PHONE_RE.test(values.phone.trim())) errors.phone = 'Enter a valid phone number.';
 
-  if (!values.joinedAt) errors.joinedAt = 'Start date is required.';
+  if (!values.joinedAt) errors.joinedAt = 'Joining date is required.';
 
   return errors;
 }

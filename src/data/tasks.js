@@ -1,4 +1,6 @@
 import { INITIAL_PROJECTS, TEAM } from "./projects";
+import { CHANGE_EVENT } from "../hooks/useLiveData";
+import { recordActivity } from "../features/admin-dashboard/data/activityStore";
 
 export const COLUMNS = [
   { id: "todo", title: "To Do" },
@@ -52,23 +54,83 @@ export const INITIAL_TASKS = [
 const TASKS_STORAGE_KEY = "worksphereTasks";
 const PROJECTS_STORAGE_KEY = "worksphereProjects";
 
+const STATUS_LABELS = {
+  todo: "To Do",
+  in_progress: "In Progress",
+  in_review: "In Review",
+  done: "Done",
+};
+
 export function loadTasks() {
   try {
     const saved = localStorage.getItem(TASKS_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : INITIAL_TASKS;
+    if (saved === null) return INITIAL_TASKS;
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : INITIAL_TASKS;
   } catch {
     return INITIAL_TASKS;
   }
 }
 
 export function saveTasks(tasks) {
+  const prevRaw = localStorage.getItem(TASKS_STORAGE_KEY);
+  let prev = null;
+  try {
+    const parsed = prevRaw ? JSON.parse(prevRaw) : null;
+    if (Array.isArray(parsed)) prev = parsed;
+  } catch {
+    prev = null;
+  }
+
   localStorage.setItem(TASKS_STORAGE_KEY, JSON.stringify(tasks));
+  window.dispatchEvent(new Event(CHANGE_EVENT));
+
+  if (!prev) return;
+
+  const prevMap = new Map(prev.map((t) => [t.id, t]));
+  const nextMap = new Map(tasks.map((t) => [t.id, t]));
+  const actorName = (id) => TEAM.find((m) => m.id === id)?.name || "Team member";
+
+  for (const task of tasks) {
+    const old = prevMap.get(task.id);
+    if (!old) {
+      recordActivity({
+        actor: actorName(task.assigneeId),
+        type: "task_updated",
+        description: "was assigned task",
+        target: task.title,
+      });
+    } else if (old.status !== task.status) {
+      recordActivity({
+        actor: actorName(task.assigneeId),
+        type: task.status === "done" ? "task_completed" : "task_updated",
+        description:
+          task.status === "done"
+            ? "completed task"
+            : `moved to ${STATUS_LABELS[task.status] || task.status}:`,
+        target: task.title,
+      });
+    }
+  }
+
+  for (const old of prev) {
+    if (!nextMap.has(old.id)) {
+      recordActivity({
+        actor: actorName(old.assigneeId),
+        type: "task_updated",
+        description: "removed task",
+        target: old.title,
+      });
+    }
+  }
 }
 
 export function loadProjects() {
   try {
     const saved = localStorage.getItem(PROJECTS_STORAGE_KEY);
-    return saved ? JSON.parse(saved) : INITIAL_PROJECTS;
+    if (saved === null) return INITIAL_PROJECTS;
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : INITIAL_PROJECTS;
   } catch {
     return INITIAL_PROJECTS;
   }

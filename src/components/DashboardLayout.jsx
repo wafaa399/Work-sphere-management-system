@@ -145,13 +145,6 @@ function DashboardLayout() {
           ))}
         </nav>
 
-        <div className="sidebar-help">
-          <div className="help-icon">✦</div>
-          <h3>Need a hand?</h3>
-          <p>Visit our quick start guide.</p>
-          <span className="ws-guide-link">View guide ›</span>
-        </div>
-
         <Link to="/profile" className="ws-usercard">
           <span className="ws-usercard-avatar">{initials || 'U'}</span>
           <span className="ws-usercard-info">

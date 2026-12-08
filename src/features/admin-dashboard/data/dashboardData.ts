@@ -1,50 +1,109 @@
-/**
- * Read-only mock data for the Admin Dashboard visualisations.
- * Project & task data here is display-only — the Project Hub (Person 3) and
- * Tasks Board (Person 4) own the real project/task management features.
- */
+import { loadNotifications } from '../../../data/notifications.js';
+import { loadActivities, type Activity, type ActivityType } from './activityStore';
 
-export const TOTAL_PROJECTS = 4;
-
-export interface MomentumPoint {
-  week: string;
-  completed: number;
-  inProgress: number;
-  created: number;
-}
-
-/** Weekly task momentum for the last 8 weeks. */
-export const TASK_MOMENTUM: MomentumPoint[] = [
-  { week: 'Oct 13', completed: 18, inProgress: 22, created: 26 },
-  { week: 'Oct 20', completed: 24, inProgress: 25, created: 29 },
-  { week: 'Oct 27', completed: 21, inProgress: 28, created: 24 },
-  { week: 'Nov 3', completed: 30, inProgress: 26, created: 31 },
-  { week: 'Nov 10', completed: 34, inProgress: 24, created: 28 },
-  { week: 'Nov 17', completed: 31, inProgress: 29, created: 35 },
-  { week: 'Nov 24', completed: 39, inProgress: 27, created: 33 },
-  { week: 'Dec 1', completed: 44, inProgress: 23, created: 36 },
-];
-
-export type ActivityType = 'task_completed' | 'project_update' | 'employee_joined' | 'comment' | 'approval';
-
-export interface Activity {
+export interface ProjectRecord {
   id: string;
-  actor: string;
-  description: string;
-  target?: string;
-  type: ActivityType;
-  /** ISO timestamp */
-  timestamp: string;
+  name: string;
+  status: string;
+  progress: number;
+  leader?: string;
+  members?: string[];
+  deadline?: string;
 }
 
-const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+export interface TaskRecord {
+  id: string;
+  title: string;
+  projectId?: string;
+  assigneeId?: string;
+  priority?: string;
+  deadline?: string;
+  status: 'todo' | 'in_progress' | 'in_review' | 'done' | string;
+  completedAt?: string;
+}
 
-export const RECENT_ACTIVITY: Activity[] = [
-  { id: 'act-1', actor: 'Daniel Park', type: 'task_completed', description: 'completed', target: 'Offline mode sync', timestamp: minutesAgo(12) },
-  { id: 'act-2', actor: 'Sara Lindqvist', type: 'comment', description: 'commented on', target: 'Brand Refresh & Website', timestamp: minutesAgo(48) },
-  { id: 'act-3', actor: 'Maya Chen', type: 'approval', description: 'approved', target: 'API rate-limit rollout', timestamp: minutesAgo(95) },
-  { id: 'act-4', actor: 'Priya Nair', type: 'project_update', description: 'moved to 42% progress', target: 'Customer Analytics Dashboard', timestamp: minutesAgo(180) },
-  { id: 'act-5', actor: 'Leo Martins', type: 'task_completed', description: 'completed', target: 'Security regression suite', timestamp: minutesAgo(320) },
-  { id: 'act-6', actor: 'Ali Mahmoud', type: 'employee_joined', description: 'joined the Operations team', timestamp: minutesAgo(60 * 26) },
-  { id: 'act-7', actor: 'Hana Sato', type: 'project_update', description: 'kicked off', target: 'Q1 Launch Campaign', timestamp: minutesAgo(60 * 30) },
-];
+export interface TaskMomentumDatum {
+  name: string;
+  fullName: string;
+  todo: number;
+  inProgress: number;
+  inReview: number;
+  done: number;
+  total: number;
+}
+
+interface StoredNotification {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  createdAt: string;
+}
+
+function mapNotificationType(type: string): ActivityType {
+  if (type === 'approved') return 'task_completed';
+  if (type === 'project') return 'project_updated';
+  return 'task_updated';
+}
+
+function truncateLabel(text: string, max = 16): string {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/**
+ * Derives per-project task momentum buckets directly from live tasks and projects.
+ * Updates automatically whenever tasks are added, deleted, or change status.
+ */
+export function buildTaskMomentum(tasks: TaskRecord[], projects: ProjectRecord[]): TaskMomentumDatum[] {
+  if (tasks.length === 0) return [];
+
+  const projectNames = new Map(projects.map((p) => [p.id, p.name]));
+  const buckets = new Map<string, TaskMomentumDatum>();
+
+  for (const task of tasks) {
+    const key = task.projectId || 'general';
+    const fullName = projectNames.get(key) || 'General';
+    let bucket = buckets.get(key);
+    if (!bucket) {
+      bucket = {
+        name: truncateLabel(fullName),
+        fullName,
+        todo: 0,
+        inProgress: 0,
+        inReview: 0,
+        done: 0,
+        total: 0,
+      };
+      buckets.set(key, bucket);
+    }
+
+    if (task.status === 'done') bucket.done += 1;
+    else if (task.status === 'in_review') bucket.inReview += 1;
+    else if (task.status === 'in_progress') bucket.inProgress += 1;
+    else bucket.todo += 1;
+
+    bucket.total += 1;
+  }
+
+  return Array.from(buckets.values());
+}
+
+/**
+ * Builds the live Recent Activity feed from recorded workspace activities
+ * (employee CRUD, project changes, task status updates) and recent system notifications.
+ * Always sorted newest first.
+ */
+export function buildRecentActivities(): Activity[] {
+  const recorded = loadActivities();
+  const notifications = (loadNotifications() as StoredNotification[]).slice(0, 8).map<Activity>((n) => ({
+    id: `notif-${n.id}`,
+    actor: n.title,
+    type: mapNotificationType(n.type),
+    description: n.message,
+    timestamp: n.createdAt,
+  }));
+
+  return [...recorded, ...notifications].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+  );
+}

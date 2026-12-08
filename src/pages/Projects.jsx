@@ -1,6 +1,8 @@
  import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../utils/auth'
+import { CHANGE_EVENT } from '../hooks/useLiveData'
+import { recordActivity } from '../features/admin-dashboard/data/activityStore'
 import { INITIAL_PROJECTS, LEADERS, STATUSES, TEAM } from '../data/projects'
 import '../styles/projects.css'
 
@@ -71,6 +73,7 @@ function Projects() {
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(projects))
+    window.dispatchEvent(new Event(CHANGE_EVENT))
   }, [projects])
 
   const role = user?.role || 'Employee'
@@ -108,11 +111,18 @@ function Projects() {
       progress: data.status === 'Completed' ? 100 : 0,
     }
     setProjects((prev) => [newProject, ...prev])
+    recordActivity({
+      actor: user?.name || 'Admin',
+      type: 'project_added',
+      description: 'created project',
+      target: newProject.name,
+    })
     setShowCreate(false)
     setActiveTab('All')
   }
 
   function handleUpdate(id, changes) {
+    const existing = projects.find((p) => p.id === id)
     setProjects((prev) =>
       prev.map((p) => {
         if (p.id !== id) return p
@@ -121,6 +131,14 @@ function Projects() {
         return next
       })
     )
+    if (existing) {
+      recordActivity({
+        actor: user?.name || 'Admin',
+        type: 'project_updated',
+        description: changes.status ? `marked ${changes.status.toLowerCase()}:` : 'updated project',
+        target: changes.name || existing.name,
+      })
+    }
   }
 
   if (!user) return null

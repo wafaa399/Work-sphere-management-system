@@ -1,17 +1,30 @@
-import { CheckCircle2, FolderKanban, MessageSquare, ShieldCheck, UserPlus, type LucideIcon } from 'lucide-react';
+import {
+  CheckCircle2,
+  FolderKanban,
+  FolderPlus,
+  RefreshCw,
+  UserCheck,
+  UserMinus,
+  UserPlus,
+  type LucideIcon,
+} from 'lucide-react';
 import Avatar from '../../../components/ui/Avatar';
-import type { Activity, ActivityType } from '../data/dashboardData';
+import type { Activity, ActivityType } from '../data/activityStore';
 
 const TYPE_META: Record<ActivityType, { icon: LucideIcon; className: string; label: string }> = {
-  task_completed: { icon: CheckCircle2, className: 'bg-emerald-50 text-emerald-600', label: 'Task' },
-  project_update: { icon: FolderKanban, className: 'bg-brand-50 text-brand-600', label: 'Project' },
-  employee_joined: { icon: UserPlus, className: 'bg-sky-50 text-sky-600', label: 'People' },
-  comment: { icon: MessageSquare, className: 'bg-amber-50 text-amber-600', label: 'Comment' },
-  approval: { icon: ShieldCheck, className: 'bg-fuchsia-50 text-fuchsia-600', label: 'Approval' },
+  employee_added: { icon: UserPlus, className: 'bg-sky-50 text-sky-600', label: 'New employee' },
+  employee_updated: { icon: UserCheck, className: 'bg-brand-50 text-brand-600', label: 'Employee updated' },
+  employee_removed: { icon: UserMinus, className: 'bg-rose-50 text-rose-600', label: 'Employee removed' },
+  project_added: { icon: FolderPlus, className: 'bg-emerald-50 text-emerald-600', label: 'New project' },
+  project_updated: { icon: FolderKanban, className: 'bg-brand-50 text-brand-600', label: 'Project update' },
+  task_updated: { icon: RefreshCw, className: 'bg-amber-50 text-amber-600', label: 'Task update' },
+  task_completed: { icon: CheckCircle2, className: 'bg-emerald-50 text-emerald-600', label: 'Task completed' },
 };
 
 export function formatRelativeTime(iso: string, now = Date.now()): string {
-  const diffMin = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000));
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return '';
+  const diffMin = Math.max(0, Math.round((now - time) / 60_000));
   if (diffMin < 1) return 'Just now';
   if (diffMin < 60) return `${diffMin}m ago`;
   const hours = Math.round(diffMin / 60);
@@ -37,7 +50,7 @@ export default function RecentActivity({ activities, limit = 7 }: RecentActivity
           <h2 id="activity-title" className="text-base font-bold text-slate-900">
             Recent Activity
           </h2>
-          <p className="mt-0.5 text-sm text-slate-500">What's happening across Nova Labs</p>
+          <p className="mt-0.5 text-sm text-slate-500">Live updates across Nova Labs</p>
         </div>
         <span className="relative flex size-2.5" aria-label="Live">
           <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-60" />
@@ -48,9 +61,9 @@ export default function RecentActivity({ activities, limit = 7 }: RecentActivity
       {items.length === 0 ? (
         <p className="py-10 text-center text-sm text-slate-500">No recent activity yet.</p>
       ) : (
-        <ol className="relative flex flex-col">
+        <ol className="relative flex flex-col" data-testid="activity-list">
           {items.map((a, i) => {
-            const meta = TYPE_META[a.type];
+            const meta = TYPE_META[a.type] ?? TYPE_META.task_updated;
             const Icon = meta.icon;
             return (
               <li key={a.id} className="relative flex gap-3 pb-5 last:pb-0">
