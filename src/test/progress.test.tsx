@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+ import { describe, expect, it } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
@@ -128,6 +128,7 @@ describe('Changes made on the real Projects page reach the Login card', () => {
     const modal = document.querySelector('.modal') as HTMLElement;
     await user.type(modal.querySelector('input[type=text]')!, 'Progress Test');
     await user.type(modal.querySelector('textarea')!, 'Created from a test');
+    await user.type(modal.querySelectorAll('input[type=text]')[1]!, 'Engineering');
     const date = modal.querySelector('input[type=date]');
     if (date) fireEvent.change(date, { target: { value: '2027-05-01' } });
     await user.click(within(modal).getByRole('button', { name: /^create project$/i }));
