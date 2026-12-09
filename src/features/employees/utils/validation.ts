@@ -50,7 +50,7 @@ const LOCAL_PART_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9._%+-]*[a-zA-Z0-9])?$/;
 const PHONE_RE = /^\+?[\d\s()-]{7,20}$/;
 
 /**
- * Validates that an email uses the exact company domain `@novalab` (and NOT `@novalab.com`, Gmail, etc.).
+ * Validates that an email uses the exact company domain `@novalab.com` (and NOT `@novalab.com.com`, Gmail, etc.).
  */
 export function validateCompanyEmail(rawEmail: string): string | null {
   const email = rawEmail.trim();

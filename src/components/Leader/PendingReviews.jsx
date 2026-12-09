@@ -40,7 +40,7 @@ function PendingReviews({ reviews, memberById, projectById }) {
                     {assignee?.name || 'Unassigned'} · {project?.name || 'No project'}
                   </small>
                 </div>
-                <Link to="/tasks" className="ld-review-btn">
+                <Link to={`/tasks?task=${task.id}`} className="ld-review-btn">
                   Review
                 </Link>
               </li>

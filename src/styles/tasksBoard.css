@@ -166,12 +166,14 @@
 .task-review-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 9px;
+  gap: 8px;
   margin-top: 10px;
 }
 .task-review-actions .task-button {
-  flex: 0 1 auto;
+  flex: 1 1 110px;
+  white-space: nowrap;
+  min-height: 36px;
+  padding: 8px 12px;
 }
 .task-button-approve {
   background: #6548d8;
@@ -511,3 +513,14 @@
     font-size: 11px;
   }
 }
+/* ---- task comment thread ---- */
+.task-comment-count { background: #eeeef5; border-radius: 10px; padding: 1px 8px; margin-left: 4px; font-size: 12px; }
+.task-comment-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #eeeef5; }
+.task-comment-item:last-child { border-bottom: 0; }
+.task-comment-body { min-width: 0; flex: 1; }
+.task-comment-body p { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.task-comment-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.task-comment-head small { color: var(--text-gray); font-size: 11px; margin-left: auto; }
+.task-comment-role, .task-comment-tag { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: #f1edff; color: #5b43bd; }
+.task-comment-tag.changes { background: #fde8ef; color: #c0265a; }
+.task-comment-tag.approved { background: #e3f6ec; color: #11784f; }

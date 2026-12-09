@@ -1,9 +1,12 @@
-import { useState } from "react";
-import { COLUMNS, PRIORITIES } from "../data/tasks";
-import { LEADERS, TEAM } from "../data/projects";
+import { useEffect, useRef, useState } from "react";
+import {
+  COLUMNS,
+  PRIORITIES,
+  assignableEmployees,
+  canComment,
+} from "../data/tasks";
+import { memberById } from "../data/team";
 import "../styles/tasksBoard.css";
-
-const memberById = (id) => TEAM.find((member) => member.id === id);
 const initialsOf = (name = "?") =>
   name
     .split(" ")
@@ -19,6 +22,16 @@ const formatDate = (iso) =>
         year: "numeric",
       })
     : "No deadline";
+const formatDateTime = (iso) =>
+  iso
+    ? new Date(iso).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : "";
 
 function Avatar({ id }) {
   const member = memberById(id);
@@ -38,10 +51,21 @@ function TaskActions({ task, role, memberId, onMove, renderReviewActions }) {
     return <span className="task-note">Read only</span>;
   }
 
+  // Done is final: nobody can change it any more.
+  if (task.status === "done") {
+    return <span className="task-note">Completed · read-only</span>;
+  }
+
   if (role === "Team Leader") {
-    return task.status === "in_review"
-      ? (renderReviewActions?.(task) ?? null)
-      : null;
+    if (task.status === "in_review") return renderReviewActions?.(task) ?? null;
+    // The leader follows progress but never starts or moves the task.
+    return (
+      <span className="task-note">
+        {task.status === "todo"
+          ? "Waiting for the employee to start"
+          : "Employee is working on this"}
+      </span>
+    );
   }
 
   // Only the employee assigned to this task can perform actions.
@@ -82,9 +106,13 @@ function TasksBoard({
   onMove,
   onComment,
   renderReviewActions,
+  requestedTaskId = null,
+  requestedSection = null,
+  onCloseTask,
 }) {
   const [openId, setOpenId] = useState(null);
-  const openTask = tasks.find((task) => task.id === openId);
+  // a task opened from a notification / dashboard link (?task=...) behaves like a clicked card
+  const openTask = tasks.find((task) => task.id === (openId || requestedTaskId));
   const projectName = (id) =>
     projects.find((project) => project.id === id)?.name || "Unknown project";
   const actionProps = { role, memberId, onMove, renderReviewActions };
@@ -142,30 +170,65 @@ function TasksBoard({
           key={openTask.id}
           task={openTask}
           projectName={projectName(openTask.projectId)}
-          onClose={() => setOpenId(null)}
+          onClose={() => {
+            setOpenId(null);
+            onCloseTask?.();
+          }}
           onComment={onComment}
           actionProps={actionProps}
+          focusComments={
+            requestedSection === "comments" && openTask.id === requestedTaskId
+          }
         />
       )}
     </>
   );
 }
 
-function TaskDetails({ task, projectName, onClose, onComment, actionProps }) {
+function CommentAuthorAvatar({ comment }) {
+  const member = memberById(comment.authorId);
+  return (
+    <span
+      className="task-avatar"
+      style={{ background: member?.color || "#8b7be8" }}
+      title={comment.authorName}
+    >
+      {initialsOf(comment.authorName)}
+    </span>
+  );
+}
+
+function TaskDetails({
+  task,
+  projectName,
+  onClose,
+  onComment,
+  actionProps,
+  focusComments,
+}) {
   const [text, setText] = useState("");
+  const commentsRef = useRef(null);
   const { role, memberId } = actionProps;
   const comments = task.comments || [];
   const reviewHistory = task.reviewHistory || [];
-  const canComment =
-    (role === "Employee" && task.assigneeId === memberId) ||
-    (role === "Team Leader" && task.status === "in_review");
+  const mayComment = canComment(task, role, memberId);
+  // feedback saved before comments were linked to reviews is still shown in its own list
+  const legacyFeedback = reviewHistory.filter((entry) => !entry.commentId);
+
+  useEffect(() => {
+    if (focusComments && commentsRef.current?.scrollIntoView) {
+      commentsRef.current.scrollIntoView({ block: "start" });
+    }
+  }, [focusComments, task.id]);
 
   function handleSubmit(event) {
     event.preventDefault();
     if (!text.trim()) return;
-    onComment(task.id, text.trim());
-    setText("");
+    if (onComment(task.id, text.trim()) !== false) setText("");
   }
+
+  const feedbackFor = (comment) =>
+    reviewHistory.find((entry) => entry.commentId === comment.id);
 
   return (
     <div className="task-overlay" onClick={onClose}>
@@ -202,10 +265,10 @@ function TaskDetails({ task, projectName, onClose, onComment, actionProps }) {
           <dd>{COLUMNS.find((column) => column.id === task.status)?.title}</dd>
         </dl>
 
-        {reviewHistory.length > 0 && (
+        {legacyFeedback.length > 0 && (
           <section className="task-feedback-section">
             <h4>Review feedback</h4>
-            {[...reviewHistory].reverse().map((entry, index) => (
+            {[...legacyFeedback].reverse().map((entry, index) => (
               <div
                 className={`task-feedback ${entry.resolved ? "is-resolved" : ""}`}
                 key={`${entry.createdAt || index}-${index}`}
@@ -219,28 +282,55 @@ function TaskDetails({ task, projectName, onClose, onComment, actionProps }) {
                 <p>{entry.reason}</p>
                 <small>
                   {entry.author || "Team Leader"}
-                  {entry.createdAt
-                    ? ` · ${new Date(entry.createdAt).toLocaleDateString()}`
-                    : ""}
+                  {entry.createdAt ? ` · ${formatDateTime(entry.createdAt)}` : ""}
                 </small>
               </div>
             ))}
           </section>
         )}
 
-        <section className="task-comments-section">
-          <h4>Comments</h4>
+        <section className="task-comments-section" ref={commentsRef}>
+          <h4>
+            Comments <span className="task-comment-count">{comments.length}</span>
+          </h4>
           {comments.length === 0 && (
             <p className="task-muted">No comments yet.</p>
           )}
-          {comments.map((comment, index) => (
-            <p key={index} className="comment">
-              <strong>{comment.author}:</strong> {comment.text}
-            </p>
-          ))}
+          {comments.map((comment) => {
+            const feedback = feedbackFor(comment);
+            return (
+              <div
+                key={comment.id}
+                className={`task-comment-item kind-${comment.kind}`}
+              >
+                <CommentAuthorAvatar comment={comment} />
+                <div className="task-comment-body">
+                  <div className="task-comment-head">
+                    <strong>{comment.authorName}</strong>
+                    {comment.authorRole && (
+                      <span className="task-comment-role">
+                        {comment.authorRole}
+                      </span>
+                    )}
+                    {comment.kind === "changes_requested" && (
+                      <span className="task-comment-tag changes">
+                        Changes requested
+                        {feedback ? (feedback.resolved ? " · Addressed" : " · Needs attention") : ""}
+                      </span>
+                    )}
+                    {comment.kind === "approved" && (
+                      <span className="task-comment-tag approved">Approved</span>
+                    )}
+                    <small>{formatDateTime(comment.createdAt)}</small>
+                  </div>
+                  <p>{comment.text}</p>
+                </div>
+              </div>
+            );
+          })}
         </section>
 
-        {canComment && (
+        {mayComment && (
           <form className="comment-form" onSubmit={handleSubmit}>
             <input
               value={text}
@@ -257,6 +347,14 @@ function TaskDetails({ task, projectName, onClose, onComment, actionProps }) {
             </button>
           </form>
         )}
+        {!mayComment && task.status === "done" && (
+          <p className="task-muted">
+            This task is done and read-only, so no new comments can be added.
+          </p>
+        )}
+        {!mayComment && task.status !== "done" && role === "Admin" && (
+          <p className="task-muted">Admins can read comments but not write them.</p>
+        )}
         <TaskActions task={task} {...actionProps} />
       </div>
     </div>
@@ -264,10 +362,11 @@ function TaskDetails({ task, projectName, onClose, onComment, actionProps }) {
 }
 
 export function CreateTaskModal({ projects, onClose, onSave }) {
+  // Only employees who are members of the selected project can be assigned.
   const employeesOf = (projectId) =>
-    (
-      projects.find((project) => project.id === projectId)?.members || []
-    ).filter((id) => !LEADERS.includes(id));
+    assignableEmployees(
+      projects.find((project) => project.id === projectId),
+    ).map((member) => member.id);
 
   const [form, setForm] = useState({
     title: "",
@@ -362,7 +461,9 @@ export function CreateTaskModal({ projects, onClose, onSave }) {
         </label>
         {employees.length === 0 && (
           <p className="task-field-hint">
-            This project has no employees available for assignment.
+            {projects.length === 0
+              ? "You do not lead any project yet. Create a project first."
+              : "This project has no employees available for assignment."}
           </p>
         )}
         <label>

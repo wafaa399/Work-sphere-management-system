@@ -116,11 +116,11 @@ describe('Changes made on the real Projects page reach the Login card', () => {
       const n = pct();
       expectCardMatches(n);
       v.unmount();
-      login('amira@novalab', 'Admin@Amira1', 'Admin');
+      login('amira@novalab.com', 'Admin@Amira1', 'Admin');
       return n;
     };
 
-    login('amira@novalab', 'Admin@Amira1', 'Admin');
+    login('amira@novalab.com', 'Admin@Amira1', 'Admin');
     renderAt('/projects');
 
     // create a project through the real form (progress starts at 0): 430/8 -> 54
@@ -138,7 +138,7 @@ describe('Changes made on the real Projects page reach the Login card', () => {
 
   it('slider + status buttons in the drawer change the overall progress', async () => {
     const user = userEvent.setup();
-    login('amira@novalab', 'Admin@Amira1', 'Admin');
+    login('amira@novalab.com', 'Admin@Amira1', 'Admin');
     renderAt('/projects');
 
     await user.click(screen.getByText('Customer Analytics Dashboard')); // p2: 42
@@ -163,7 +163,7 @@ describe('Changes made on the real Projects page reach the Login card', () => {
 
   it('Completed -> Active on a seeded completed project lowers the overall progress', async () => {
     const user = userEvent.setup();
-    login('amira@novalab', 'Admin@Amira1', 'Admin');
+    login('amira@novalab.com', 'Admin@Amira1', 'Admin');
     renderAt('/projects');
     await user.click(screen.getByText('Brand Refresh & Website')); // p3 seeded Completed 100
     const drawer = document.querySelector('.drawer') as HTMLElement;

@@ -217,7 +217,7 @@ return (
           <input
             type="email"
             id="email"
-            placeholder="name@novalab"
+            placeholder="name@novalab.com"
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

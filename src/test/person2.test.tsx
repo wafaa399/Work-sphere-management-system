@@ -14,7 +14,7 @@ import { saveUser } from '../utils/auth.js';
 function signInAsAdmin() {
   saveUser({
     name: 'Amira Hassan',
-    email: 'amira@novalab',
+    email: 'amira@novalab.com',
     role: 'Admin',
     memberId: null,
   });
@@ -34,20 +34,20 @@ beforeEach(() => {
   signInAsAdmin();
 });
 
-describe('Company email validation (@novalab)', () => {
-  it('accepts valid @novalab emails and rejects all other domains or invalid formats', () => {
-    expect(validateCompanyEmail('ahmed@novalab')).toBeNull();
-    expect(validateCompanyEmail('sara@novalab')).toBeNull();
-    expect(validateCompanyEmail('mohamed@novalab')).toBeNull();
-    expect(validateCompanyEmail('FIRST.LAST@NOVALAB')).toBeNull();
+describe('Company email validation (@novalab.com)', () => {
+  it('accepts valid @novalab.com emails and rejects all other domains or invalid formats', () => {
+    expect(validateCompanyEmail('ahmed@novalab.com')).toBeNull();
+    expect(validateCompanyEmail('sara@novalab.com')).toBeNull();
+    expect(validateCompanyEmail('mohamed@novalab.com')).toBeNull();
+    expect(validateCompanyEmail('FIRST.LAST@novalab.com')).toBeNull();
 
-    expect(validateCompanyEmail('ahmed@novalab.com')).toMatch(/@novalab/i);
-    expect(validateCompanyEmail('ahmed@gmail.com')).toMatch(/@novalab/i);
-    expect(validateCompanyEmail('sara@outlook.com')).toMatch(/@novalab/i);
-    expect(validateCompanyEmail('mohamed@yahoo.com')).toMatch(/@novalab/i);
+    expect(validateCompanyEmail('ahmed@novalab.com.com')).toMatch(/@novalab.com/i);
+    expect(validateCompanyEmail('ahmed@gmail.com')).toMatch(/@novalab.com/i);
+    expect(validateCompanyEmail('sara@outlook.com')).toMatch(/@novalab.com/i);
+    expect(validateCompanyEmail('mohamed@yahoo.com')).toMatch(/@novalab.com/i);
     expect(validateCompanyEmail('not-an-email')).toBeTruthy();
-    expect(validateCompanyEmail('@novalab')).toBeTruthy();
-    expect(validateCompanyEmail('a..b@novalab')).toBeTruthy();
+    expect(validateCompanyEmail('@novalab.com')).toBeTruthy();
+    expect(validateCompanyEmail('a..b@novalab.com')).toBeTruthy();
     expect(validateCompanyEmail('')).toBe('Email address is required.');
   });
 });
@@ -142,11 +142,11 @@ describe('Employees Management (CRUD, Departments, Validation, Persistence)', ()
     await user.click(screen.getByRole('button', { name: /clear/i }));
     expect(rows()).toHaveLength(24);
 
-    await user.type(screen.getByLabelText(/search employees/i), 'maya@novalab');
+    await user.type(screen.getByLabelText(/search employees/i), 'maya@novalab.com');
     expect(rows()).toHaveLength(1);
   });
 
-  it('rejects non-@novalab emails and duplicate emails in the Add Employee form', async () => {
+  it('rejects non-@novalab.com emails and duplicate emails in the Add Employee form', async () => {
     const user = userEvent.setup();
     renderAt('/admin/employees');
     await user.click(screen.getByRole('button', { name: /add employee/i }));
@@ -158,17 +158,17 @@ describe('Employees Management (CRUD, Departments, Validation, Persistence)', ()
     await user.selectOptions(within(dialog).getByLabelText(/department/i), 'Engineering');
     await user.click(within(dialog).getByRole('button', { name: /add employee/i }));
 
-    expect(within(dialog).getByText(/exact company domain @novalab/i)).toBeInTheDocument();
+    expect(within(dialog).getByText(/exact company domain @novalab.com/i)).toBeInTheDocument();
 
-    // Also reject @novalab.com
+    // Also reject @novalab.com.com
     const emailInput = within(dialog).getByLabelText(/company email/i);
     await user.clear(emailInput);
-    await user.type(emailInput, 'ahmed@novalab.com');
-    expect(within(dialog).getByText(/exact company domain @novalab/i)).toBeInTheDocument();
+    await user.type(emailInput, 'ahmed@novalab.com.com');
+    expect(within(dialog).getByText(/exact company domain @novalab.com/i)).toBeInTheDocument();
 
     // Reject duplicate email (case-insensitive)
     await user.clear(emailInput);
-    await user.type(emailInput, 'MAYA@novalab');
+    await user.type(emailInput, 'MAYA@novalab.com');
     expect(within(dialog).getByText(/already exists/i)).toBeInTheDocument();
     expect(rows()).toHaveLength(24);
   });
@@ -181,7 +181,7 @@ describe('Employees Management (CRUD, Departments, Validation, Persistence)', ()
     await user.click(screen.getByRole('button', { name: /add employee/i }));
     let dialog = screen.getByRole('dialog');
     await user.type(within(dialog).getByLabelText(/full name/i), 'Ahmed Tarek');
-    await user.type(within(dialog).getByLabelText(/company email/i), 'ahmed@novalab');
+    await user.type(within(dialog).getByLabelText(/company email/i), 'ahmed@novalab.com');
     await user.type(within(dialog).getByLabelText(/job title/i), 'Frontend Developer');
     await user.selectOptions(within(dialog).getByLabelText(/department/i), 'Engineering');
     await user.type(within(dialog).getByLabelText(/initial password/i), 'Welcome@123');

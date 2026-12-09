@@ -32,7 +32,7 @@ function AssignedTasks({ tasks, projectName }) {
             const status = STATUS[task.status] || STATUS.todo
             return (
               <li key={task.id}>
-                <Link to="/tasks" className="ed-task">
+                <Link to={`/tasks?task=${task.id}`} className="ed-task">
                   <span
                     className="ed-task-bar"
                     style={{ background: PRIORITY_COLOR[task.priority] || '#6366f1' }}

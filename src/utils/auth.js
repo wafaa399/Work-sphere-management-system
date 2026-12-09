@@ -4,7 +4,7 @@ import {
   findEmployeeById,
   normalizeEmail,
 } from '../features/employees/data/employeeStore'
-import { TEAM } from '../data/projects'
+
 
 /*
  * Centralized authentication utilities (DEMO — frontend only).
@@ -62,7 +62,7 @@ function employeeSession(emp) {
   return {
     accountId: emp.id,
     role: emp.role,
-    memberId: TEAM.some((m) => m.id === emp.id) ? emp.id : null,
+    memberId: emp.id,
   }
 }
 

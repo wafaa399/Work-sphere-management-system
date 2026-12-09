@@ -5,22 +5,14 @@ import { getUser } from '../utils/auth'
 import { CHANGE_EVENT } from '../hooks/useLiveData'
 import { recordActivity } from '../features/admin-dashboard/data/activityStore'
 import { COMPANY_DEPARTMENTS } from '../config/departments'
-import { INITIAL_PROJECTS, LEADERS, STATUSES, TEAM } from '../data/projects'
+import { STATUSES } from '../data/projects'
+import { findMember, loadProjects } from '../data/tasks'
+import { employeesInDepartment, leaderMembers, memberById } from '../data/team'
+import { addNotification } from '../data/notifications'
 import '../styles/projects.css'
 
 const STORAGE_KEY = 'worksphereProjects'
 const TABS = ['All', 'Active', 'Completed', 'On hold']
-
-function loadProjects() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : INITIAL_PROJECTS
-  } catch {
-    return INITIAL_PROJECTS
-  }
-}
-
-const memberById = (id) => TEAM.find((m) => m.id === id)
 
 const initialsOf = (name) =>
   name
@@ -79,9 +71,10 @@ function Projects() {
   }, [projects])
 
   const role = user?.role || 'Employee'
-  // Only the Admin can create / edit projects. Team Leaders and Employees are view-only.
-  const canManage = role === 'Admin'
-
+  const currentMember = findMember(user)
+  // Admin edits projects. Admin and Team Leaders can create them. Employees are view-only.
+ const canManage = role === 'Admin'
+const canCreate = role === 'Admin' // only the Admin creates projects
   // The Projects page is visible to EVERYONE who is signed in: every role sees every project.
   const visibleProjects = projects
 
@@ -97,13 +90,36 @@ function Projects() {
   const selected = projects.find((p) => p.id === selectedId) || null
 
   function handleCreate(data) {
-    if (!canManage) return // safety guard: only Admin can create
+    if (!canCreate) return // safety guard: employees cannot create projects
+    // A Team Leader can only create a project that they lead themselves.
+  const leader = data.leader
+    if (!leader || memberById(leader)?.role !== 'Team Leader') return
+    // Members must be Employees of the chosen department (re-checked here, not only in the form).
+    const allowed = new Set(employeesInDepartment(data.department).map((m) => m.id))
+    const members = [leader, ...data.members.filter((id) => allowed.has(id))]
     const newProject = {
       ...data,
+      leader,
+      members: [...new Set(members)],
       id: 'p' + Date.now(),
       progress: data.status === 'Completed' ? 100 : 0,
     }
     setProjects((prev) => [newProject, ...prev])
+    // everybody on the new project hears about it
+    newProject.members
+      .filter((id) => id !== currentMember?.id)
+      .forEach((id) =>
+        addNotification({
+          recipientId: id,
+          type: 'project',
+          title: 'Added to a project',
+          message: `${user?.name || 'Someone'} added you to ${newProject.name}.`,
+          link: '/projects',
+          senderId: currentMember?.id || null,
+          senderName: user?.name || null,
+          dedupeKey: `project-member:${newProject.id}:${id}`,
+        }),
+      )
     recordActivity({
       actor: user?.name || 'Admin',
       type: 'project_added',
@@ -159,7 +175,7 @@ function Projects() {
 
           <div className="projects-header-right">
             <span className="role-pill">{role}</span>
-            {canManage && (
+            {canCreate && (
               <button className="create-button" onClick={() => setShowCreate(true)}>
                 + Create project
               </button>
@@ -169,8 +185,8 @@ function Projects() {
 
         {!canManage && (
           <div className="readonly-note">
-            Read-only view of all projects. Only Admins can create or edit projects.
-          </div>
+  Read-only view of all projects. Only Admins can create or edit projects.
+</div>
         )}
 
         <div className="filter-tabs" role="tablist">
@@ -249,7 +265,14 @@ function Projects() {
         <p className="profile-footer">© 2026 WorkSphere. All rights reserved.</p>
       </div>
 
-      {showCreate && <CreateModal onClose={() => setShowCreate(false)} onCreate={handleCreate} />}
+      {showCreate && (
+        <CreateModal
+          role={role}
+          leaderName={currentMember?.name}
+          onClose={() => setShowCreate(false)}
+          onCreate={handleCreate}
+        />
+      )}
 
       {selected && (
         <DetailDrawer
@@ -263,22 +286,37 @@ function Projects() {
   )
 }
 
-function CreateModal({ onClose, onCreate }) {
+function CreateModal({ role, leaderName, onClose, onCreate }) {
+  const leaders = leaderMembers()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [leader, setLeader] = useState(LEADERS[0])
+  const [leader, setLeader] = useState(leaders[0]?.id || '')
   const [department, setDepartment] = useState('')
+  const [memberIds, setMemberIds] = useState([])
   const [deadline, setDeadline] = useState('')
   const [status, setStatus] = useState('Active')
 
+  // Employees come straight from the Employees data source, filtered by the chosen department.
+  const departmentEmployees = department ? employeesInDepartment(department) : []
+
+  function changeDepartment(value) {
+    setDepartment(value)
+    setMemberIds([]) // never keep people from the previous department
+  }
+
+  function toggleMember(id) {
+    setMemberIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  }
+
   function handleSubmit(e) {
     e.preventDefault()
+    if (!department) return
     onCreate({
       name: name.trim(),
       description: description.trim(),
       leader,
-      department: department.trim(),
-      members: [leader],
+      department,
+      members: memberIds,
       deadline,
       status,
     })
@@ -322,13 +360,17 @@ function CreateModal({ onClose, onCreate }) {
         <div className="form-row">
           <div className="form-field">
             <label>Team Leader</label>
-            <select value={leader} onChange={(e) => setLeader(e.target.value)}>
-              {LEADERS.map((id) => (
-                <option key={id} value={id}>
-                  {memberById(id).name}
-                </option>
-              ))}
-            </select>
+            {role === 'Team Leader' ? (
+              <input type="text" value={leaderName || ''} readOnly aria-label="Team Leader" />
+            ) : (
+              <select value={leader} onChange={(e) => setLeader(e.target.value)}>
+                {leaders.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           <div className="form-field">
@@ -342,20 +384,53 @@ function CreateModal({ onClose, onCreate }) {
         </div>
 
         <div className="form-field">
-          <label>Department</label>
-          <input
-            type="text"
-            list="department-options"
+          <label htmlFor="project-department">Department</label>
+          <select
+            id="project-department"
             value={department}
-            onChange={(e) => setDepartment(e.target.value)}
-            placeholder="e.g. Engineering"
+            onChange={(e) => changeDepartment(e.target.value)}
             required
-          />
-          <datalist id="department-options">
+          >
+            <option value="">Select department</option>
             {COMPANY_DEPARTMENTS.map((d) => (
-              <option key={d} value={d} />
+              <option key={d} value={d}>
+                {d}
+              </option>
             ))}
-          </datalist>
+          </select>
+        </div>
+
+        <div className="form-field">
+          <label>Project Members</label>
+          {!department ? (
+            <p className="readonly-hint">Choose a department to see its employees.</p>
+          ) : departmentEmployees.length === 0 ? (
+            <p className="readonly-hint">There are no employees in {department} yet.</p>
+          ) : (
+            <ul className="member-list" aria-label="Project members">
+              {departmentEmployees.map((m) => (
+                <li key={m.id}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', width: '100%' }}>
+                    <input
+                      type="checkbox"
+                      checked={memberIds.includes(m.id)}
+                      onChange={() => toggleMember(m.id)}
+                    />
+                    <span className="mini-avatar big" style={{ background: m.color }}>
+                      {initialsOf(m.name)}
+                    </span>
+                    <span>
+                      <strong>{m.name}</strong>
+                      <small style={{ display: 'block' }}>{m.title}</small>
+                    </span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          {memberIds.length > 0 && (
+            <p className="readonly-hint">{memberIds.length} selected</p>
+          )}
         </div>
 
         <div className="form-field">

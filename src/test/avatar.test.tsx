@@ -38,25 +38,25 @@ describe('Avatar safety', () => {
 describe('Dashboards survive malformed stored notifications', () => {
   it('Admin dashboard renders (was a blank page: "name is not iterable")', () => {
     localStorage.setItem('worksphereNotifications', JSON.stringify(BAD_NOTIFICATIONS));
-    login('amira@novalab', 'Admin@Amira1');
+    login('amira@novalab.com', 'Admin@Amira1');
     renderAt('/admin');
     expect(screen.getByRole('heading', { name: /recent activity/i })).toBeInTheDocument();
   });
 
   it('Admin dashboard also survives notifications that are not an array', () => {
     localStorage.setItem('worksphereNotifications', JSON.stringify({ oops: true }));
-    login('amira@novalab', 'Admin@Amira1');
+    login('amira@novalab.com', 'Admin@Amira1');
     renderAt('/admin');
     expect(screen.getByRole('heading', { name: /recent activity/i })).toBeInTheDocument();
   });
 
   it('Team Leader and Employee dashboards still render', () => {
-    login('maya@novalab', 'Nova@Maya26');
+    login('maya@novalab.com', 'Nova@Maya26');
     let view = renderAt('/leader');
     expect(document.body.textContent).toMatch(/maya/i);
     view.unmount();
     localStorage.clear();
-    login('omar@novalab', 'Nova@Omar26');
+    login('omar@novalab.com', 'Nova@Omar26');
     view = renderAt('/employee');
     expect(document.body.textContent).toMatch(/omar/i);
     view.unmount();

@@ -1,37 +1,37 @@
 import { useEffect, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import TasksBoard, { CreateTaskModal } from "../components/TasksBoard.jsx";
+import useLiveData from "../hooks/useLiveData";
 import { getUser } from "../utils/auth";
-import { addNotification } from "../data/notifications.js";
-import { TEAM } from "../data/projects.js";
 import {
-  canMove,
   findMember,
   loadProjects,
   loadTasks,
-  nextTaskId,
-  saveTasks,
+  visibleTasksFor,
 } from "../data/tasks.js";
+import {
+  addComment,
+  approveTask,
+  createTask,
+  requestChanges,
+  startTask,
+  submitForReview,
+} from "../data/taskWorkflow.js";
 
 function TasksPage() {
+  // Tasks are always read from the shared storage (and refreshed live), so the Team Leader's and
+  // the Employee's views can never show different data.
+  useLiveData();
   const user = getUser();
   const currentMember = findMember(user);
-  const [onlyMine, setOnlyMine] = useState(false);
-  console.log("Logged user:", user);
-  console.log("Current member:", currentMember);
-
-  const [tasks, setTasks] = useState(loadTasks);
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [creating, setCreating] = useState(
     () => new URLSearchParams(window.location.search).get("new") === "1",
   );
-  const [requestingChanges, setRequestingChanges] = useState(null);
-  const [changeReason, setChangeReason] = useState("");
+  const [review, setReview] = useState(null); // { task, mode: 'approve' | 'changes' }
+  const [reviewText, setReviewText] = useState("");
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    saveTasks(tasks);
-  }, [tasks]);
 
   useEffect(() => {
     if (!message) return undefined;
@@ -41,195 +41,65 @@ function TasksPage() {
 
   if (!user) return <Navigate to="/login" replace />;
 
+  const actor = {
+    role: user.role,
+    memberId: currentMember?.id || null,
+    name: currentMember?.name || user.name || user.role,
+  };
+
   const projects = loadProjects();
+  const tasks = loadTasks();
+  const visible = visibleTasksFor(tasks, projects, user.role, actor.memberId);
 
-  // Temporary demo behavior: no email/member mapping. Each role sees its role view.
-  // Once real accounts are integrated, these lists can be filtered by member/project ownership.
-  let visible = [];
+  // /tasks?task=<id> (from a notification or dashboard) opens that task - only if this person may see it
+  const openTaskId = searchParams.get("task");
+  const openSection = searchParams.get("section");
+  const requestedTask = visible.find((task) => task.id === openTaskId) || null;
 
-  if (user.role === "Admin") {
-    visible = tasks;
-  } else if (user.role === "Team Leader") {
-    visible = tasks.filter((task) => {
-      const project = projects.find((p) => p.id === task.projectId);
-      return project?.leader === currentMember?.id;
-    });
-  } else if (user.role === "Employee") {
-    visible = tasks.filter((task) => {
-      const project = projects.find((p) => p.id === task.projectId);
-      return project?.members?.includes(currentMember?.id);
-    });
+  function closeTask() {
+    const next = new URLSearchParams(searchParams);
+    next.delete("task");
+    next.delete("section");
+    setSearchParams(next, { replace: true });
   }
 
-  const shownTasks =
-    user.role === "Employee" && onlyMine
-      ? visible.filter((task) => task.assigneeId === currentMember?.id)
-      : visible;
-
-  console.log(
-    "tasks",
-    tasks.length,
-    "visible",
-    visible.length,
-    "shown",
-    shownTasks.length,
-  );
+  function report(result) {
+    setMessage(result.ok ? result.message : result.error);
+    return result.ok;
+  }
 
   function move(id, status) {
-    const task = tasks.find((item) => item.id === id);
-    if (!task || !canMove(task, status, user.role, currentMember?.id)) {
-      setMessage("You are not allowed to perform this action.");
-      return;
-    }
-
-    setTasks((previous) =>
-      previous.map((item) => {
-        if (item.id !== id) return item;
-        const updated = { ...item, status };
-        if (status === "done") {
-          updated.completedAt = new Date().toISOString();
-        }
-        if (user.role === "Employee" && status === "in_review") {
-          updated.reviewHistory = (item.reviewHistory || []).map((entry) =>
-            entry.type === "changes_requested" && !entry.resolved
-              ? { ...entry, resolved: true }
-              : entry,
-          );
-        }
-        return updated;
-      }),
-    );
-
-    // Notifications (kept outside setTasks so they fire once)
-    const taskProject = projects.find((p) => p.id === task.projectId);
-    const actorName = currentMember?.name || user.name || "An employee";
-
-    if (status === "in_progress" && user.role === "Employee") {
-      setMessage("Task started successfully.");
-      addNotification({
-        recipientId: taskProject?.leader,
-        type: "assignment",
-        title: "Task started",
-        message: `${actorName} started "${task.title}".`,
-      });
-    } else if (status === "in_review") {
-      setMessage("Task submitted to the Team Leader for review.");
-      addNotification({
-        recipientId: taskProject?.leader,
-        type: "review",
-        title: "Task submitted for review",
-        message: `${actorName} submitted "${task.title}" for review.`,
-      });
-    } else if (status === "done") {
-      setMessage("Task approved and completed.");
-      addNotification({
-        recipientId: task.assigneeId,
-        type: "approved",
-        title: "Task approved",
-        message: `Your task "${task.title}" was approved.`,
-      });
-    }
+    if (status === "in_progress") report(startTask(actor, id));
+    else if (status === "in_review") report(submitForReview(actor, id));
+    else setMessage("You are not allowed to perform this action.");
   }
 
-  function addTask(data) {
-    if (user.role !== "Team Leader") return;
-    const project = projects.find((item) => item.id === data.projectId);
-    if (!project || !project.members.includes(data.assigneeId)) {
-      setMessage("Please choose an employee who belongs to this project.");
-      return;
-    }
-
-    setTasks((previous) => [
-      ...previous,
-      {
-        ...data,
-        id: nextTaskId(previous),
-        status: "todo",
-        comments: [],
-        reviewHistory: [],
-      },
-    ]);
-    addNotification({
-      recipientId: data.assigneeId,
-      type: "assignment",
-      title: "New task assigned",
-      message: `${currentMember?.name || user.name || "Your leader"} assigned you "${data.title}".`,
-    });
-    setCreating(false);
-    setMessage("Task assigned successfully.");
+  function handleAddTask(data) {
+    if (report(createTask(actor, data))) setCreating(false);
   }
 
-  function addComment(id, text) {
-    // "@Daniel ..." in a comment notifies Daniel
-    const commentedTask = tasks.find((item) => item.id === id);
-    TEAM.forEach((member) => {
-      const firstName = member.name.split(" ")[0];
-      const mentioned = new RegExp(`@${firstName}\\b`, "i").test(text);
-      if (mentioned && commentedTask && member.id !== currentMember?.id) {
-        addNotification({
-          recipientId: member.id,
-          type: "mention",
-          title: "You were mentioned",
-          message: `${currentMember?.name || user.name || "Someone"} mentioned you on "${commentedTask.title}".`,
-        });
-      }
-    });
-
-    setTasks((previous) =>
-      previous.map((task) =>
-        task.id === id
-          ? {
-              ...task,
-              comments: [
-                ...(task.comments || []),
-                {
-                  author: user.name || user.role,
-                  text,
-                  createdAt: new Date().toISOString(),
-                },
-              ],
-            }
-          : task,
-      ),
-    );
+  function handleComment(id, text) {
+    const result = addComment(actor, id, text);
+    if (!result.ok) setMessage(result.error);
+    return result.ok;
   }
 
-  function submitChangeRequest(event) {
+  function openReview(task, mode) {
+    setReviewText("");
+    setReview({ task, mode });
+  }
+
+  function submitReview(event) {
     event.preventDefault();
-    const reason = changeReason.trim();
-    if (!reason || !requestingChanges) return;
-
-    setTasks((previous) =>
-      previous.map((task) =>
-        task.id === requestingChanges.id
-          ? {
-              ...task,
-              status: "in_progress",
-              reviewHistory: [
-                ...(task.reviewHistory || []),
-                {
-                  type: "changes_requested",
-                  reason,
-                  author: user.name || "Team Leader",
-                  createdAt: new Date().toISOString(),
-                  resolved: false,
-                },
-              ],
-            }
-          : task,
-      ),
-    );
-
-    addNotification({
-      recipientId: requestingChanges.assigneeId,
-      type: "changes",
-      title: "Changes requested",
-      message: `${currentMember?.name || user.name || "Your leader"} asked for changes on "${requestingChanges.title}".`,
-    });
-
-    setRequestingChanges(null);
-    setChangeReason("");
-    setMessage("Feedback sent. The task is back with the employee.");
+    if (!review) return;
+    const result =
+      review.mode === "approve"
+        ? approveTask(actor, review.task.id, reviewText)
+        : requestChanges(actor, review.task.id, reviewText);
+    if (report(result)) {
+      setReview(null);
+      setReviewText("");
+    }
   }
 
   function renderReviewActions(task) {
@@ -240,7 +110,7 @@ function TasksPage() {
           className="task-button task-button-approve"
           onClick={(event) => {
             event.stopPropagation();
-            move(task.id, "done");
+            openReview(task, "approve");
           }}
         >
           Approve
@@ -250,8 +120,7 @@ function TasksPage() {
           className="task-button task-button-secondary"
           onClick={(event) => {
             event.stopPropagation();
-            setChangeReason("");
-            setRequestingChanges(task);
+            openReview(task, "changes");
           }}
         >
           Request Changes
@@ -259,6 +128,12 @@ function TasksPage() {
       </div>
     );
   }
+
+  const leaderProjects =
+    user.role === "Team Leader"
+      ? projects.filter((project) => project.leader === actor.memberId)
+      : [];
+  const isChanges = review?.mode === "changes";
 
   return (
     <>
@@ -270,31 +145,12 @@ function TasksPage() {
               {user.role === "Admin"
                 ? "All tasks · Read-only view"
                 : user.role === "Team Leader"
-                  ? "Review tasks and manage team assignments"
-                  : "Your employee task workspace"}
+                  ? "Assign work, follow progress and review submitted tasks"
+                  : "The tasks assigned to you"}
               {" · "}
               {user.role}
             </p>
           </div>
-
-          {user.role === "Employee" && (
-            <div className="task-filter" role="group" aria-label="Task filter">
-              <button
-                type="button"
-                className={`task-filter-btn ${!onlyMine ? "is-active" : ""}`}
-                onClick={() => setOnlyMine(false)}
-              >
-                All project tasks
-              </button>
-              <button
-                type="button"
-                className={`task-filter-btn ${onlyMine ? "is-active" : ""}`}
-                onClick={() => setOnlyMine(true)}
-              >
-                My tasks
-              </button>
-            </div>
-          )}
 
           {user.role === "Team Leader" && (
             <button
@@ -308,72 +164,81 @@ function TasksPage() {
         </header>
 
         <TasksBoard
-          tasks={shownTasks}
+          tasks={visible}
           projects={projects}
           role={user.role}
-          memberId={currentMember?.id}
+          memberId={actor.memberId}
           onMove={move}
-          onComment={addComment}
+          onComment={handleComment}
           renderReviewActions={renderReviewActions}
+          requestedTaskId={requestedTask?.id || null}
+          requestedSection={openSection}
+          onCloseTask={closeTask}
         />
 
         {creating && (
           <CreateTaskModal
-            projects={projects}
+            projects={leaderProjects}
             onClose={() => setCreating(false)}
-            onSave={addTask}
+            onSave={handleAddTask}
           />
         )}
 
-        {requestingChanges && (
-          <div
-            className="task-overlay"
-            onClick={() => setRequestingChanges(null)}
-          >
+        {review && (
+          <div className="task-overlay" onClick={() => setReview(null)}>
             <form
               className="task-modal task-review-modal"
               onClick={(event) => event.stopPropagation()}
-              onSubmit={submitChangeRequest}
+              onSubmit={submitReview}
             >
               <button
                 type="button"
                 className="task-close"
-                onClick={() => setRequestingChanges(null)}
+                onClick={() => setReview(null)}
                 aria-label="Close"
               >
                 ✕
               </button>
-              <span className="task-modal-eyebrow">Review feedback</span>
-              <h2>Request changes</h2>
-              <p className="task-review-task-name">{requestingChanges.title}</p>
-              <label htmlFor="change-reason">Reason for changes</label>
+              <span className="task-modal-eyebrow">
+                {isChanges ? "Review feedback" : "Approve task"}
+              </span>
+              <h2>{isChanges ? "Request changes" : "Approve this task"}</h2>
+              <p className="task-review-task-name">{review.task.title}</p>
+              <label htmlFor="review-text">
+                {isChanges ? "Reason for changes" : "Comment (optional)"}
+              </label>
               <textarea
-                id="change-reason"
+                id="review-text"
                 rows="5"
-                value={changeReason}
-                onChange={(event) => setChangeReason(event.target.value)}
-                placeholder="Explain what needs to be fixed or improved..."
-                minLength={5}
-                required
+                value={reviewText}
+                onChange={(event) => setReviewText(event.target.value)}
+                placeholder={
+                  isChanges
+                    ? "Explain what needs to be fixed or improved..."
+                    : "Add feedback or say why the work was accepted..."
+                }
+                required={isChanges}
                 autoFocus
               />
               <p className="task-field-hint">
-                Be specific so the employee knows exactly what to update.
+                {isChanges
+                  ? "Be specific so the employee knows exactly what to update."
+                  : "Approving moves the task to Done. It becomes read-only."}
               </p>
               <div className="task-modal-actions">
                 <button
                   type="button"
                   className="task-button-plain"
-                  onClick={() => setRequestingChanges(null)}
+                  onClick={() => setReview(null)}
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   className="task-button"
-                  disabled={changeReason.trim().length < 5}
+                  disabled={isChanges && reviewText.trim().length < 5}
                 >
-                  Send feedback
+                  {isChanges ? "Send feedback" : "Approve task"}
                 </button>
               </div>
             </form>

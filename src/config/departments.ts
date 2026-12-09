@@ -4,7 +4,7 @@
  * so department names and company rules are never duplicated.
  */
 
-export const COMPANY_EMAIL_DOMAIN = '@novalab';
+export const COMPANY_EMAIL_DOMAIN = '@novalab.com';
 
 export const COMPANY_DEPARTMENTS = [
   'Engineering',

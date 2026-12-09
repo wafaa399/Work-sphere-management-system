@@ -108,8 +108,8 @@ describe('Admin accounts', () => {
   });
 
   it('rejects unknown admin-style email and wrong admin password', async () => {
-    expect(login('nobody.admin@novalab', 'Admin@Amira1').ok).toBe(false);
-    const wrong = login('amira@novalab', 'wrong');
+    expect(login('nobody.admin@novalab.com', 'Admin@Amira1').ok).toBe(false);
+    const wrong = login('amira@novalab.com', 'wrong');
     expect(wrong.ok).toBe(false);
     expect(getUser()).toBeNull();
   });
@@ -117,11 +117,11 @@ describe('Admin accounts', () => {
   it('admin emails cannot be reused for an employee account', async () => {
     const user = userEvent.setup();
     renderAt('/login');
-    await signInThroughForm(user, 'amira@novalab', 'Admin@Amira1', 'Admin');
+    await signInThroughForm(user, 'amira@novalab.com', 'Admin@Amira1', 'Admin');
     await user.click(await screen.findByRole('link', { name: /^employees$/i }));
     await user.click(await screen.findByRole('button', { name: /add employee/i }));
     const dialog = screen.getByRole('dialog');
-    await user.type(within(dialog).getByLabelText(/company email/i), 'amira@novalab');
+    await user.type(within(dialog).getByLabelText(/company email/i), 'amira@novalab.com');
     await user.click(within(dialog).getByRole('button', { name: /add employee/i }));
     expect(within(dialog).getAllByText(/already exists/i).length).toBeGreaterThan(0);
   });
@@ -129,8 +129,8 @@ describe('Admin accounts', () => {
 
 describe('Employee login errors', () => {
   it('unknown email and wrong password are rejected', () => {
-    expect(login('ghost@novalab', 'whatever1').ok).toBe(false);
-    expect(login('omar@novalab', 'wrong-password').ok).toBe(false);
+    expect(login('ghost@novalab.com', 'whatever1').ok).toBe(false);
+    expect(login('omar@novalab.com', 'wrong-password').ok).toBe(false);
     expect(getUser()).toBeNull();
   });
 
@@ -149,22 +149,22 @@ describe('Employee lifecycle through the Admin UI', () => {
 
     // Admin signs in and adds two accounts
     const first = renderAt('/login');
-    await signInThroughForm(user, 'amira@novalab', 'Admin@Amira1', 'Admin');
+    await signInThroughForm(user, 'amira@novalab.com', 'Admin@Amira1', 'Admin');
     await user.click(await screen.findByRole('link', { name: /^employees$/i }));
-    await addEmployeeViaAdminUI(user, 'Test Worker', 'worker@novalab', 'Employee', 'Worker@123');
-    await addEmployeeViaAdminUI(user, 'Test Lead', 'lead@novalab', 'Team Leader', 'Lead@1234');
+    await addEmployeeViaAdminUI(user, 'Test Worker', 'worker@novalab.com', 'Employee', 'Worker@123');
+    await addEmployeeViaAdminUI(user, 'Test Lead', 'lead@novalab.com', 'Team Leader', 'Lead@1234');
 
     // Passwords are saved with the account but never rendered
     const stored = loadEmployees();
-    expect(stored.find((e) => e.email === 'worker@novalab')?.role).toBe('Employee');
-    expect(stored.find((e) => e.email === 'lead@novalab')?.role).toBe('Team Leader');
+    expect(stored.find((e) => e.email === 'worker@novalab.com')?.role).toBe('Employee');
+    expect(stored.find((e) => e.email === 'lead@novalab.com')?.role).toBe('Team Leader');
     expect(document.body.textContent).not.toContain('Worker@123');
     first.unmount();
     clearUser();
 
     // New Employee logs in -> /employee ; cannot reach other dashboards
     let view = renderAt('/login');
-    await signInThroughForm(user, 'worker@novalab', 'Worker@123', 'Employee');
+    await signInThroughForm(user, 'worker@novalab.com', 'Worker@123', 'Employee');
     expect(path()).toBe('/employee');
     view.unmount();
 
@@ -180,18 +180,18 @@ describe('Employee lifecycle through the Admin UI', () => {
     view.unmount();
 
     // Role change Employee -> Team Leader (as stored by the admin edit) applies on next login
-    const list = loadEmployees().map((e) => (e.email === 'worker@novalab' ? { ...e, role: 'Team Leader' } : e));
+    const list = loadEmployees().map((e) => (e.email === 'worker@novalab.com' ? { ...e, role: 'Team Leader' } : e));
     localStorage.setItem(EMPLOYEES_STORAGE_KEY, JSON.stringify(list));
     clearUser();
     view = renderAt('/login');
-    await signInThroughForm(user, 'worker@novalab', 'Worker@123', 'Team Leader');
+    await signInThroughForm(user, 'worker@novalab.com', 'Worker@123', 'Team Leader');
     expect(path()).toBe('/leader');
     view.unmount();
 
     // Team Leader created through the UI -> /leader, and is blocked from /employee and /admin
     clearUser();
     view = renderAt('/login');
-    await signInThroughForm(user, 'lead@novalab', 'Lead@1234', 'Team Leader');
+    await signInThroughForm(user, 'lead@novalab.com', 'Lead@1234', 'Team Leader');
     expect(path()).toBe('/leader');
     view.unmount();
     for (const url of ['/employee', '/admin']) {
@@ -203,12 +203,12 @@ describe('Employee lifecycle through the Admin UI', () => {
     // Delete the employee -> session invalid and login fails
     localStorage.setItem(
       EMPLOYEES_STORAGE_KEY,
-      JSON.stringify(loadEmployees().filter((e) => e.email !== 'lead@novalab')),
+      JSON.stringify(loadEmployees().filter((e) => e.email !== 'lead@novalab.com')),
     );
     expect(getUser()).toBeNull();
     view = renderAt('/leader');
     expect(path()).toBe('/login');
-    expect(login('lead@novalab', 'Lead@1234').ok).toBe(false);
+    expect(login('lead@novalab.com', 'Lead@1234').ok).toBe(false);
     view.unmount();
 
     // Signed-out visitors are sent to /login for every protected URL
@@ -220,7 +220,7 @@ describe('Employee lifecycle through the Admin UI', () => {
   });
 
   it('tampering with the saved role in localStorage does not grant access', () => {
-    login('omar@novalab', SEED_EMPLOYEES.find((e) => e.id === 'omar')!.password!);
+    login('omar@novalab.com', SEED_EMPLOYEES.find((e) => e.id === 'omar')!.password!);
     const session = JSON.parse(localStorage.getItem('worksphereUser')!);
     localStorage.setItem('worksphereUser', JSON.stringify({ ...session, role: 'Admin' }));
     expect(getUser().role).toBe('Employee');
@@ -240,7 +240,7 @@ describe('Employee lifecycle through the Admin UI', () => {
   it('Sign out clears the session and returns to /login', async () => {
     const user = userEvent.setup();
     renderAt('/login');
-    await signInThroughForm(user, 'amira@novalab', 'Admin@Amira1', 'Admin');
+    await signInThroughForm(user, 'amira@novalab.com', 'Admin@Amira1', 'Admin');
     await user.click(await screen.findByRole('button', { name: /sign out/i }));
     expect(path()).toBe('/login');
     expect(localStorage.getItem('worksphereUser')).toBeNull();
@@ -253,7 +253,7 @@ describe('Admin edit / delete through the real UI', () => {
     const omarPw = SEED_EMPLOYEES.find((e) => e.id === 'omar')!.password!;
 
     const first = renderAt('/login');
-    await signInThroughForm(user, 'amira@novalab', 'Admin@Amira1', 'Admin');
+    await signInThroughForm(user, 'amira@novalab.com', 'Admin@Amira1', 'Admin');
     await user.click(await screen.findByRole('link', { name: /^employees$/i }));
 
     // Edit role Employee -> Team Leader (password field left blank)
@@ -272,10 +272,10 @@ describe('Admin edit / delete through the real UI', () => {
     clearUser();
 
     const view = renderAt('/login');
-    await signInThroughForm(user, 'omar@novalab', omarPw, 'Team Leader');
+    await signInThroughForm(user, 'omar@novalab.com', omarPw, 'Team Leader');
     expect(path()).toBe('/leader');
     view.unmount();
-    expect(login('leo@novalab', SEED_EMPLOYEES.find((e) => e.id === 'leo')!.password!).ok).toBe(false);
+    expect(login('leo@novalab.com', SEED_EMPLOYEES.find((e) => e.id === 'leo')!.password!).ok).toBe(false);
   });
 });
 
@@ -286,15 +286,15 @@ describe('Selected role must match the stored account role', () => {
   const omar = SEED_EMPLOYEES.find((e) => e.id === 'omar')!; // Employee
 
   const cases: [string, string, RoleName, string | null][] = [
-    ['amira@novalab', 'Admin@Amira1', 'Admin', '/admin'],
+    ['amira@novalab.com', 'Admin@Amira1', 'Admin', '/admin'],
     [maya.email, maya.password!, 'Team Leader', '/leader'],
     [omar.email, omar.password!, 'Employee', '/employee'],
-    ['amira@novalab', 'Admin@Amira1', 'Employee', null],
+    ['amira@novalab.com', 'Admin@Amira1', 'Employee', null],
     [omar.email, omar.password!, 'Admin', null],
     [maya.email, maya.password!, 'Employee', null],
     [omar.email, omar.password!, 'Team Leader', null],
     [maya.email, maya.password!, 'Admin', null],
-    ['amira@novalab', 'Admin@Amira1', 'Team Leader', null],
+    ['amira@novalab.com', 'Admin@Amira1', 'Team Leader', null],
   ];
 
   it.each(cases)('%s selecting %s -> %s', async (email, password, role, expected) => {

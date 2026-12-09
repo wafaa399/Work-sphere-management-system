@@ -1,13 +1,14 @@
 import { useNavigate } from 'react-router-dom'
 import NotificationItem from '../Notifications/NotificationItem'
-import { markAsRead } from '../../data/notifications'
+import { markAsRead, notificationTarget } from '../../data/notifications'
+import { loadTasks } from '../../data/tasks'
 
 function RecentNotifications({ notifications }) {
   const navigate = useNavigate()
 
   function handleOpen(notification) {
     markAsRead(notification.id)
-    navigate(notification.link || '/notifications')
+    navigate(notificationTarget(notification, loadTasks()))
   }
 
   return (

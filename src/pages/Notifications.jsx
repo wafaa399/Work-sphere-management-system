@@ -9,6 +9,7 @@ import { getUser } from '../utils/auth'
 import { recipientIdFor } from '../utils/currentMember'
 import { groupByPeriod } from '../utils/format'
 import { markAllAsRead, markAsRead, notificationsFor } from '../data/notifications'
+import { loadTasks } from '../data/tasks'
 import '../styles/notifications.css'
 
 const EMPTY_TEXT = {
@@ -39,7 +40,8 @@ function Notifications() {
 
   function handleOpen(notification) {
     markAsRead(notification.id)
-    if (notification.link) navigate(notification.link)
+    // opens the related task (with its comments) when the notification belongs to a task
+    navigate(notificationTarget(notification, loadTasks()))
   }
 
   return (

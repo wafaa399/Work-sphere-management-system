@@ -1,16 +1,6 @@
 // Nova Labs sample team + projects
-export const TEAM = [
-  { id: 'maya', name: 'Maya Chen', title: 'Engineering Lead', color: '#7456e0' },
-  { id: 'omar', name: 'Omar Haddad', title: 'Backend Engineer', color: '#159c67' },
-  { id: 'sara', name: 'Sara Lindqvist', title: 'Product Designer', color: '#e0568c' },
-  { id: 'daniel', name: 'Daniel Park', title: 'Frontend Engineer', color: '#3b82f6' },
-  { id: 'priya', name: 'Priya Nair', title: 'Data Analyst', color: '#d98a0b' },
-  { id: 'leo', name: 'Leo Martins', title: 'QA Engineer', color: '#0ea5a4' },
-  { id: 'hana', name: 'Hana Sato', title: 'Marketing Lead', color: '#a855f7' },
-]
-
-export const LEADERS = ['maya', 'sara', 'priya', 'hana']
-
+// Nova Labs sample projects.
+// People are NOT defined here: member / leader ids point to the Employees data source (see data/team.js).
 export const STATUSES = ['Active', 'Completed', 'On hold']
 
 export const INITIAL_PROJECTS = [

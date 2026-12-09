@@ -27,9 +27,9 @@ export function sanitizeStoredEmployee(raw: unknown): Employee | null {
   let email = normalizeEmail(r.email);
   if (!name || !email) return null;
 
-  // Gracefully migrate legacy `@novalabs.co` seed emails if present in older localStorage
-  if (email.endsWith('@novalabs.co')) {
-    email = `${email.slice(0, -'@novalabs.co'.length)}${COMPANY_EMAIL_DOMAIN}`;
+// Migrate accounts saved before the domain became @novalab.com
+  if (email.endsWith('@novalab')) {
+    email = `${email}.com`;
   }
 
   const department = normalizeDepartment(r.department);

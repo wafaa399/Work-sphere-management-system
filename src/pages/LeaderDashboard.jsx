@@ -6,13 +6,12 @@ import DepartmentMembers from '../components/Leader/DepartmentMembers.jsx'
 import { getUser } from '../utils/auth'
 import useLiveData from '../hooks/useLiveData'
 import {
-  DEPARTMENTS,
   firstName,
   getCurrentMember,
   homeRouteFor,
 } from '../utils/currentMember'
 import { loadProjects, loadTasks } from '../data/tasks.js'
-import { TEAM } from '../data/projects'
+import { memberById } from '../data/team'
 import '../styles/leaderDashboard.css'
 
 function LeaderDashboard() {
@@ -25,7 +24,7 @@ function LeaderDashboard() {
   }
 
   const leader = getCurrentMember(user)
-  const department = DEPARTMENTS[leader?.id] || 'Team'
+const department = leader?.department || 'Team'
 
   // Everything below comes from the shared data, so it stays in sync with Projects & Tasks pages
   const projects = loadProjects().filter((p) => p.leader === leader?.id)
@@ -37,15 +36,15 @@ function LeaderDashboard() {
   const memberIds = [...new Set(projects.flatMap((p) => p.members))].filter(
     (id) => id !== leader?.id,
   )
-  const members = memberIds
-    .map((id) => TEAM.find((m) => m.id === id))
+ const members = memberIds
+    .map((id) => memberById(id))
     .filter(Boolean)
 
   const progress = projects.length
     ? Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length)
     : 0
 
-  const memberById = (id) => TEAM.find((m) => m.id === id)
+ 
   const projectById = (id) => projects.find((p) => p.id === id)
 
   const stats = [
