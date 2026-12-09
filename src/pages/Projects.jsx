@@ -1,9 +1,10 @@
-  import { REOPENED_PROGRESS } from '../utils/progress'
+ import { REOPENED_PROGRESS } from '../utils/progress'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../utils/auth'
 import { CHANGE_EVENT } from '../hooks/useLiveData'
 import { recordActivity } from '../features/admin-dashboard/data/activityStore'
+import { COMPANY_DEPARTMENTS } from '../config/departments'
 import { INITIAL_PROJECTS, LEADERS, STATUSES, TEAM } from '../data/projects'
 import '../styles/projects.css'
 
@@ -147,8 +148,6 @@ function Projects() {
 
   return (
     <>
-     
-
       <div className="projects-page">
         <header className="projects-header">
           <div>
@@ -233,7 +232,12 @@ function Projects() {
                       <span>{formatDate(p.deadline)}</span>
                     </div>
                   </div>
-                  {leader && <div className="lead-line">Led by {leader.name}</div>}
+                  {leader && (
+                    <div className="lead-line">
+                      Led by {leader.name}
+                      {p.department ? ` · ${p.department}` : ''}
+                    </div>
+                  )}
                 </article>
               )
             })}
@@ -261,13 +265,9 @@ function CreateModal({ onClose, onCreate }) {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [leader, setLeader] = useState(LEADERS[0])
-  const [members, setMembers] = useState([])
+  const [department, setDepartment] = useState('')
   const [deadline, setDeadline] = useState('')
   const [status, setStatus] = useState('Active')
-
-  function toggleMember(id) {
-    setMembers((prev) => (prev.includes(id) ? prev.filter((m) => m !== id) : [...prev, id]))
-  }
 
   function handleSubmit(e) {
     e.preventDefault()
@@ -275,7 +275,8 @@ function CreateModal({ onClose, onCreate }) {
       name: name.trim(),
       description: description.trim(),
       leader,
-      members: Array.from(new Set([leader, ...members])),
+      department: department.trim(),
+      members: [leader],
       deadline,
       status,
     })
@@ -339,22 +340,20 @@ function CreateModal({ onClose, onCreate }) {
         </div>
 
         <div className="form-field">
-          <label>Team Members</label>
-          <div className="member-picker">
-            {TEAM.filter((m) => m.id !== leader).map((m) => (
-              <button
-                type="button"
-                key={m.id}
-                className={`member-chip ${members.includes(m.id) ? 'selected' : ''}`}
-                onClick={() => toggleMember(m.id)}
-              >
-                <span className="mini-avatar" style={{ background: m.color }}>
-                  {initialsOf(m.name)}
-                </span>
-                {m.name}
-              </button>
+          <label>Department</label>
+          <input
+            type="text"
+            list="department-options"
+            value={department}
+            onChange={(e) => setDepartment(e.target.value)}
+            placeholder="e.g. Engineering"
+            required
+          />
+          <datalist id="department-options">
+            {COMPANY_DEPARTMENTS.map((d) => (
+              <option key={d} value={d} />
             ))}
-          </div>
+          </datalist>
         </div>
 
         <div className="form-field">
@@ -428,6 +427,12 @@ function DetailDrawer({ project, canManage, onClose, onUpdate }) {
             <label>Deadline</label>
             <p>{formatDate(project.deadline)}</p>
           </div>
+          {project.department && (
+            <div className="profile-field">
+              <label>Department</label>
+              <p>{project.department}</p>
+            </div>
+          )}
         </div>
 
         <div className="profile-field">
