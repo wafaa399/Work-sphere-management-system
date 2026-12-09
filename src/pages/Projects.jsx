@@ -1,4 +1,4 @@
- import { REOPENED_PROGRESS } from '../utils/progress'
+  import { REOPENED_PROGRESS } from '../utils/progress'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../utils/auth'
@@ -148,6 +148,8 @@ function Projects() {
 
   return (
     <>
+     
+
       <div className="projects-page">
         <header className="projects-header">
           <div>
