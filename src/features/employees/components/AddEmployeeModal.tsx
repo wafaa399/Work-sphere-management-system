@@ -192,6 +192,26 @@ export default function AddEmployeeModal({ open, employee = null, onClose, onSav
         <Field id="emp-joinedAt" label="Joining date" required error={errors.joinedAt}>
           <input {...inputProps('joinedAt')} type="date" />
         </Field>
+        <div className="sm:col-span-2">
+          <Field
+            id="emp-password"
+            label={isEditing ? 'Reset password' : 'Initial password'}
+            required={!isEditing}
+            hint={
+              isEditing
+                ? 'Leave blank to keep the current password.'
+                : 'The employee signs in with their company email and this password (min. 6 characters).'
+            }
+            error={errors.password}
+          >
+            <input
+              {...inputProps('password')}
+              type="password"
+              placeholder={isEditing ? 'Leave blank to keep current' : 'Set an initial password'}
+              autoComplete="new-password"
+            />
+          </Field>
+        </div>
       </form>
     </Modal>
   );

@@ -15,8 +15,15 @@ const SIZES = {
   lg: 'size-12 text-sm',
 } as const;
 
-export function getInitials(name: string): string {
-  return name
+const FALLBACK_NAME = 'User';
+
+/** Returns a usable display name; missing/non-string/blank values fall back to "User". */
+function safeName(name: unknown): string {
+  return typeof name === 'string' && name.trim() ? name : FALLBACK_NAME;
+}
+
+export function getInitials(name: unknown): string {
+  return safeName(name)
     .trim()
     .split(/\s+/)
     .slice(0, 2)
@@ -24,14 +31,15 @@ export function getInitials(name: string): string {
     .join('');
 }
 
-function colorFor(name: string): string {
+function colorFor(name: unknown): string {
+  name = safeName(name);
   let hash = 0;
-  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  for (const char of name as string) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return PALETTE[hash % PALETTE.length];
 }
 
 interface AvatarProps {
-  name: string;
+  name?: string | null;
   size?: keyof typeof SIZES;
   className?: string;
 }

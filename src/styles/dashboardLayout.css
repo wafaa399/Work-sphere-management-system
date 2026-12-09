@@ -176,3 +176,29 @@
     justify-content: flex-end;
   }
 }
+
+/* Role is shown read-only (no switching) + Sign out */
+.ws-role-badge {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fff;
+  color: var(--text-dark);
+}
+
+.ws-signout {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  background: #fff;
+  color: var(--text-dark);
+  cursor: pointer;
+}
+
+.ws-signout:hover {
+  background: #f4f1fd;
+}

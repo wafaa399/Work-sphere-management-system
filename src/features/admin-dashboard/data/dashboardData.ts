@@ -33,11 +33,11 @@ export interface TaskMomentumDatum {
 }
 
 interface StoredNotification {
-  id: string;
-  type: string;
-  title: string;
-  message: string;
-  createdAt: string;
+  id?: unknown;
+  type?: unknown;
+  title?: unknown;
+  message?: unknown;
+  createdAt?: unknown;
 }
 
 function mapNotificationType(type: string): ActivityType {
@@ -95,13 +95,22 @@ export function buildTaskMomentum(tasks: TaskRecord[], projects: ProjectRecord[]
  */
 export function buildRecentActivities(): Activity[] {
   const recorded = loadActivities();
-  const notifications = (loadNotifications() as StoredNotification[]).slice(0, 8).map<Activity>((n) => ({
-    id: `notif-${n.id}`,
-    actor: n.title,
-    type: mapNotificationType(n.type),
-    description: n.message,
-    timestamp: n.createdAt,
-  }));
+  // Stored notifications come from localStorage and may be missing fields (older/legacy data),
+  // so every field is validated here instead of being trusted.
+  const stored: unknown = loadNotifications();
+  const notifications = (Array.isArray(stored) ? (stored as unknown[]) : [])
+    .filter((n): n is StoredNotification => Boolean(n) && typeof n === 'object')
+    .slice(0, 8)
+    .map<Activity>((n, i) => ({
+      id: `notif-${typeof n.id === 'string' || typeof n.id === 'number' ? n.id : i}`,
+      actor: typeof n.title === 'string' && n.title.trim() ? n.title : 'Notification',
+      type: mapNotificationType(typeof n.type === 'string' ? n.type : ''),
+      description: typeof n.message === 'string' ? n.message : '',
+      timestamp:
+        typeof n.createdAt === 'string' && !Number.isNaN(new Date(n.createdAt).getTime())
+          ? n.createdAt
+          : new Date(0).toISOString(),
+    }));
 
   return [...recorded, ...notifications].sort(
     (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),

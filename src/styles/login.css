@@ -128,7 +128,8 @@
 }
 
 .progress-fill {
-  width: 72%;
+  width: 0; /* set inline from live task data */
+  transition: width 0.4s ease;
   height: 100%;
   background: linear-gradient(90deg, #7456e0, #ad9aff);
   border-radius: 20px;
@@ -625,4 +626,34 @@
   .demo-note {
     margin-top: 15px;
   }
+}
+
+
+/* ---- Authentication feedback ---- */
+.login-error {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.input-group input[aria-invalid='true'] {
+  border-color: #f87171;
+}
+
+.login-button:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }

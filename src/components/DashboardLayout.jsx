@@ -1,6 +1,6 @@
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom'
 import { Bell, Search } from 'lucide-react'
-import { getUser, saveUser } from '../utils/auth'
+import { getUser, clearUser } from '../utils/auth'
 import {
   homeRouteFor,
   initialsOf,
@@ -12,8 +12,6 @@ import useLiveData from '../hooks/useLiveData'
 import '../styles/profile.css' // reuses the sidebar styles the team already wrote
 import '../styles/dashboardLayout.css'
 
-
-const ROLES = ['Admin', 'Team Leader', 'Employee']
 
 function SidebarIcon({ type }) {
   const icons = {
@@ -100,11 +98,10 @@ function DashboardLayout() {
     { to: '/profile', label: 'Profile', icon: 'profile' },
   ]
 
-  // Handy for testing: jump between the 3 roles without logging out
-  function handleRoleChange(e) {
-    const role = e.target.value
-    saveUser({ ...user, role })
-    navigate(homeRouteFor(role))
+  // The role comes from the signed-in account and can no longer be switched from the UI.
+  function handleSignOut() {
+    clearUser()
+    navigate('/login', { replace: true })
   }
 
   return (
@@ -163,18 +160,12 @@ function DashboardLayout() {
           </label>
 
           <div className="ws-topbar-right">
-            <select
-              className="ws-role-select"
-              value={user.role}
-              onChange={handleRoleChange}
-              aria-label="Switch role"
-            >
-              {ROLES.map((role) => (
-                <option key={role} value={role}>
-                  {role}
-                </option>
-              ))}
-            </select>
+            <span className="ws-role-badge" aria-label="Your role">
+              {user.role}
+            </span>
+            <button type="button" className="ws-signout" onClick={handleSignOut}>
+              Sign out
+            </button>
 
             <Link to="/notifications" className="ws-bell" aria-label="Notifications">
               <Bell size={18} />

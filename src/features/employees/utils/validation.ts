@@ -10,6 +10,8 @@ export interface EmployeeFormValues {
   status: string;
   phone: string;
   joinedAt: string;
+  /** Initial password (required when adding; optional reset when editing). */
+  password: string;
 }
 
 export type EmployeeFormErrors = Partial<Record<keyof EmployeeFormValues, string>>;
@@ -28,6 +30,7 @@ export const emptyEmployeeForm = (): EmployeeFormValues => ({
   status: 'Active',
   phone: '',
   joinedAt: todayISO(),
+  password: '',
 });
 
 export const employeeToFormValues = (employee: Employee): EmployeeFormValues => ({
@@ -39,6 +42,7 @@ export const employeeToFormValues = (employee: Employee): EmployeeFormValues => 
   status: employee.status,
   phone: employee.phone ?? '',
   joinedAt: employee.joinedAt,
+  password: '', // never pre-filled: passwords are not shown or read back
 });
 
 /** Valid local part before @ (letters, digits, ., _, %, +, -; no leading/trailing/consecutive dots). */
@@ -70,6 +74,16 @@ export function validateCompanyEmail(rawEmail: string): string | null {
   return null;
 }
 
+export const MIN_PASSWORD_LENGTH = 6;
+
+/** Returns an error message, or null. `required` = true when creating an account. */
+export function validatePassword(password: string, required: boolean): string | null {
+  if (!password) return required ? 'An initial password is required.' : null;
+  if (!password.trim()) return 'Password cannot be only spaces.';
+  if (password.length < MIN_PASSWORD_LENGTH) return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  return null;
+}
+
 /** Pure validation — returns a map of field → error message (empty when valid). */
 export function validateEmployee(
   values: EmployeeFormValues,
@@ -96,6 +110,9 @@ export function validateEmployee(
 
   if (!values.joinedAt) errors.joinedAt = 'Joining date is required.';
 
+  const passwordError = validatePassword(values.password, !excludeId);
+  if (passwordError) errors.password = passwordError;
+
   return errors;
 }
 
@@ -108,4 +125,5 @@ export const toEmployeeInput = (v: EmployeeFormValues): NewEmployeeInput => ({
   status: v.status as NewEmployeeInput['status'],
   phone: v.phone,
   joinedAt: v.joinedAt,
+  password: v.password,
 });

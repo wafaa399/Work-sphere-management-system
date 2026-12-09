@@ -1,4 +1,5 @@
- import { useEffect, useMemo, useState } from 'react'
+ import { REOPENED_PROGRESS } from '../utils/progress'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../utils/auth'
 import { CHANGE_EVENT } from '../hooks/useLiveData'
@@ -127,7 +128,16 @@ function Projects() {
       prev.map((p) => {
         if (p.id !== id) return p
         const next = { ...p, ...changes }
-        if (changes.status === 'Completed') next.progress = 100
+        if (changes.status === 'Completed') {
+          // remember the earlier progress so re-opening the project can restore it
+          if (p.status !== 'Completed') next.progressBeforeCompleted = p.progress
+          next.progress = 100
+        } else if (changes.status && p.status === 'Completed' && changes.progress === undefined && p.progress >= 100) {
+          // Completed -> Active / On hold: no longer 100%, so the overall progress goes down
+          const before = p.progressBeforeCompleted
+          next.progress = Number.isFinite(before) && before < 100 ? before : REOPENED_PROGRESS
+          delete next.progressBeforeCompleted
+        }
         return next
       })
     )

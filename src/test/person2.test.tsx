@@ -184,6 +184,7 @@ describe('Employees Management (CRUD, Departments, Validation, Persistence)', ()
     await user.type(within(dialog).getByLabelText(/company email/i), 'ahmed@novalab');
     await user.type(within(dialog).getByLabelText(/job title/i), 'Frontend Developer');
     await user.selectOptions(within(dialog).getByLabelText(/department/i), 'Engineering');
+    await user.type(within(dialog).getByLabelText(/initial password/i), 'Welcome@123');
     await user.click(within(dialog).getByRole('button', { name: /add employee/i }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

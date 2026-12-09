@@ -1,3 +1,4 @@
+import { completionPercent } from '../../../utils/progress';
 import { useMemo, useState } from 'react';
 import {
   Bar,
@@ -76,7 +77,7 @@ export default function TaskMomentumChart({ tasks, projects }: TaskMomentumChart
     const inReview = tasks.filter((t) => t.status === 'in_review').length;
     const inProgress = tasks.filter((t) => t.status === 'in_progress').length;
     const todo = tasks.filter((t) => t.status === 'todo').length;
-    const completionRate = total > 0 ? Math.round((done / total) * 100) : 0;
+    const completionRate = completionPercent(tasks); // shared formula (src/utils/progress.js)
     return { total, done, inReview, inProgress, todo, completionRate };
   }, [tasks]);
 

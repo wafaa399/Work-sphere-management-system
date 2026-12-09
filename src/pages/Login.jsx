@@ -1,16 +1,24 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { saveUser } from '../utils/auth'
+import { Navigate, useNavigate } from 'react-router-dom'
+import { getUser, login } from '../utils/auth'
 import { homeRouteFor } from '../utils/currentMember'
-import { TEAM } from '../data/projects'
+import { overallProjectProgress } from '../utils/progress'
+import { loadProjects } from '../data/tasks'
+import useLiveData from '../hooks/useLiveData'
 import '../styles/login.css'
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+$/
+
 function Login() {
+useLiveData() // re-render when projects change (other tab / focus / Projects page)
 const [selectedRole, setSelectedRole] = useState('Employee')
 const [showPassword, setShowPassword] = useState(false)
 const [email, setEmail] = useState('')
 const [password, setPassword] = useState('')
+const [errors, setErrors] = useState({})
+const [loading, setLoading] = useState(false)
 const navigate = useNavigate()
+
 
 const roles = [
 {
@@ -47,26 +55,38 @@ description: 'Get things done',
 },
 ]
 
-function handleSubmit(e) {
-e.preventDefault()
-const name = email.split('@')[0]
+// Live overall PROJECT progress = average of every project's progress (same projects store as the Projects page)
+const progress = overallProjectProgress(loadProjects())
 
-// If the name/id matches a team member, link the account to that member
-const member = TEAM.find(
-  (m) =>
-    m.name.toLowerCase() === name.toLowerCase() ||
-    m.id === name.toLowerCase(),
-)
+// Already signed in with a valid account -> go straight to the role's dashboard
+const existing = getUser()
+if (existing) return <Navigate to={homeRouteFor(existing.role)} replace />
 
-const user = {
-  name: member ? member.name : name,
-  email: email,
-  role: selectedRole,
-  memberId: member ? member.id : null,
+function validate() {
+  const found = {}
+  const cleanEmail = email.trim()
+  if (!cleanEmail) found.email = 'Please enter your email address.'
+  else if (!EMAIL_RE.test(cleanEmail)) found.email = 'Please enter a valid email address.'
+  if (!password) found.password = 'Please enter your password.'
+  return found
 }
 
-saveUser(user)
-navigate(homeRouteFor(selectedRole))
+function handleSubmit(e) {
+  e.preventDefault()
+  const found = validate()
+  setErrors(found)
+  if (Object.keys(found).length > 0) return
+
+  setLoading(true)
+    // `selectedRole` is only a CHECK that the right account type is being used;
+  // the real role always comes from the stored account inside login().
+  const result = login(email, password, selectedRole)
+  if (!result.ok) {
+    setErrors({ form: result.error })
+    setLoading(false)
+    return
+  }
+  navigate(homeRouteFor(result.user.role), { replace: true })
 }
 
 return (
@@ -100,10 +120,17 @@ return (
         <span className="card-icon">↗</span>
       </div>
 
-      <h2>72%</h2>
+      <h2>{progress}%</h2>
 
-      <div className="progress-track">
-        <div className="progress-fill"></div>
+      <div
+        className="progress-track"
+        role="progressbar"
+        aria-label="Project progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+      >
+        <div className="progress-fill" style={{ width: `${progress}%` }}></div>
       </div>
 
       <small>You're making great progress!</small>
@@ -178,7 +205,11 @@ return (
       </div>
 
       {/* Login Form */}
-      <form className="login-form" onSubmit={handleSubmit}>
+      <form className="login-form" onSubmit={handleSubmit} noValidate>
+
+        {errors.form && (
+          <div className="login-error" role="alert">{errors.form}</div>
+        )}
 
         <div className="input-group">
           <label htmlFor="email">Email Address</label>
@@ -186,11 +217,13 @@ return (
           <input
             type="email"
             id="email"
-            placeholder="name@company.com"
+            placeholder="name@novalab"
+            autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            required
+            aria-invalid={Boolean(errors.email)}
           />
+          {errors.email && <small className="field-error" role="alert">{errors.email}</small>}
         </div>
 
         <div className="input-group">
@@ -203,7 +236,8 @@ return (
               placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              required
+              autoComplete="current-password"
+              aria-invalid={Boolean(errors.password)}
             />
 
             <button
@@ -214,10 +248,11 @@ return (
               {showPassword ? 'Hide' : 'Show'}
             </button>
           </div>
+          {errors.password && <small className="field-error" role="alert">{errors.password}</small>}
         </div>
 
-        <button type="submit" className="login-button">
-          Enter WorkSphere
+        <button type="submit" className="login-button" disabled={loading}>
+          {loading ? 'Signing in…' : 'Enter WorkSphere'}
           <span>→</span>
         </button>
 

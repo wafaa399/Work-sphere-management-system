@@ -2,6 +2,7 @@ import { Navigate, Outlet } from 'react-router-dom';
 
 import { EmployeesProvider } from '../features/employees/context/EmployeesContext';
 import { getUser } from '../utils/auth';
+import { homeRouteFor } from '../utils/currentMember';
 import '../styles/person2.css';
 
 export interface WorkSphereUser {
@@ -19,7 +20,7 @@ export default function AdminLayout() {
   const user = getUser() as WorkSphereUser | null;
 
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== 'Admin') return <Navigate to="/projects" replace />;
+  if (user.role !== 'Admin') return <Navigate to={homeRouteFor(user.role)} replace />;
 
   return (
     <EmployeesProvider>

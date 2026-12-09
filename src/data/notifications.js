@@ -33,7 +33,11 @@ export const INITIAL_NOTIFICATIONS = [
 export function loadNotifications() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : INITIAL_NOTIFICATIONS
+    if (!saved) return INITIAL_NOTIFICATIONS
+    const parsed = JSON.parse(saved)
+    // Stored data can be stale/corrupted: only accept an array of objects
+    if (!Array.isArray(parsed)) return INITIAL_NOTIFICATIONS
+    return parsed.filter((n) => n && typeof n === 'object')
   } catch {
     return INITIAL_NOTIFICATIONS
   }

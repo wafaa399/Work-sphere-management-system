@@ -18,6 +18,8 @@ export interface Employee {
   role: EmployeeRole;
   status: EmployeeStatus;
   phone?: string;
+  /** DEMO ONLY: login password (plain text, frontend-only demo). Never rendered in the UI. */
+  password?: string;
   /** ISO date (YYYY-MM-DD) */
   joinedAt: string;
   /** ISO timestamp — set when created through the Add Employee form. */
