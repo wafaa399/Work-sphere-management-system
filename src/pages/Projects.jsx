@@ -1,4 +1,4 @@
- import { REOPENED_PROGRESS } from '../utils/progress'
+  import { REOPENED_PROGRESS } from '../utils/progress'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getUser } from '../utils/auth'
@@ -80,19 +80,9 @@ function Projects() {
   const role = user?.role || 'Employee'
   // Only the Admin can create / edit projects. Team Leaders and Employees are view-only.
   const canManage = role === 'Admin'
-  const seesAllProjects = role === 'Admin' || role === 'Team Leader'
 
-  // Admins and Team Leaders see every project (Team Leaders read-only).
-  // Employees only see projects they are a member of.
-  // If the signed-in name doesn't match anyone on the Nova Labs team
-  // (e.g. a test login), fall back to showing everything read-only.
-  const { visibleProjects, demoFallback } = useMemo(() => {
-    if (seesAllProjects) return { visibleProjects: projects, demoFallback: false }
-    const key = (user?.name || '').toLowerCase()
-    const me = TEAM.find((m) => key.includes(m.id) || m.name.toLowerCase() === key)
-    if (!me) return { visibleProjects: projects, demoFallback: true }
-    return { visibleProjects: projects.filter((p) => p.members.includes(me.id)), demoFallback: false }
-  }, [projects, seesAllProjects, user])
+  // The Projects page is visible to EVERYONE who is signed in: every role sees every project.
+  const visibleProjects = projects
 
   const counts = useMemo(() => {
     const c = { All: visibleProjects.length }
@@ -106,6 +96,7 @@ function Projects() {
   const selected = projects.find((p) => p.id === selectedId) || null
 
   function handleCreate(data) {
+    if (!canManage) return // safety guard: only Admin can create
     const newProject = {
       ...data,
       id: 'p' + Date.now(),
@@ -123,6 +114,7 @@ function Projects() {
   }
 
   function handleUpdate(id, changes) {
+    if (!canManage) return // safety guard: only Admin can edit
     const existing = projects.find((p) => p.id === id)
     setProjects((prev) =>
       prev.map((p) => {
@@ -176,11 +168,7 @@ function Projects() {
 
         {!canManage && (
           <div className="readonly-note">
-            {demoFallback
-              ? 'Read-only view. Showing all projects because your account is not on a project team yet.'
-              : role === 'Team Leader'
-                ? 'Read-only view of all projects. Only Admins can create or edit projects.'
-                : 'Read-only view of the projects assigned to you.'}
+            Read-only view of all projects. Only Admins can create or edit projects.
           </div>
         )}
 
@@ -204,7 +192,7 @@ function Projects() {
             <h3>No projects here yet</h3>
             <p>
               {activeTab === 'All'
-                ? 'You have no projects assigned to you.'
+                ? 'There are no projects yet.'
                 : `There are no ${activeTab.toLowerCase()} projects right now.`}
             </p>
           </div>
